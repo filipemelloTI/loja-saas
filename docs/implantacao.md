@@ -187,6 +187,18 @@ Tudo que mordeu durante a montagem. Formato do projeto: **sintoma → causa → 
 | `getByRole('region', { name: 'Quanto sobrou' })` não acha o bloco | O `Cartao` é uma `<section>` **sem nome acessível**, então não vira "region" | Localizar pela seção que contém o título: `page.locator('section').filter({ has: page.getByRole('heading', { name: '…' }) })` |
 | Teste de banco (pgTAP) que passava começa a falhar depois de rodar o e2e ou de testar na mão | O teste **conta linhas do banco inteiro** (`count(*)` fora da sessão de um usuário) e pega dados reais deixados pelo e2e | Todo `count`/`update` feito como servidor no teste filtra pela loja ou OS **criada no próprio teste** |
 
+### Vendas — Fase A (venda, baixa, pagamento, recibo)
+
+| Sintoma | Causa | Solução |
+|---|---|---|
+| Menu não mostra "Vendas" | A loja ou o plano não têm o módulo `vendas` (e Vendas exige Estoque) | Ligar Estoque e Vendas no plano e na loja pelo painel da plataforma |
+| Aparelho não aparece na lista da nova venda | Só entram aparelhos Disponíveis ou Reservados; "Em preparação" não vende | Mudar a situação na ficha do aparelho (Estoque) ou terminar a OS de conserto |
+| "Venda de aparelho precisa do cliente, por causa da garantia." | Aparelho sai com garantia no nome do cliente | Buscar ou cadastrar o cliente antes de concluir |
+| "Os pagamentos somam R$ X, mas o total é R$ Y." / "Falta receber" | A soma das formas não fecha o total | Ajustar os valores; com uma forma só, o valor acompanha o total sozinho até ser editado |
+| "Esta forma de pagamento não está ativa na loja." | A forma foi desligada em Configurações | Religar em Configurações → Vendas e OS, ou usar outra forma |
+| A mensagem de WhatsApp da venda termina em "Detalhes:" vazio | A venda não tem link público (só a OS tem); `{link}` fica em branco | Editar o texto de "Venda concluída" em Configurações → Mensagens e tirar o `{link}` |
+| Venda registrada errada | Não há cancelamento nesta fase | Fica para a Fase B (devolução/cancelamento). Por ora, ajustar o estoque com entrada "Devolução de cliente" |
+
 ### Estoque — Fase B (peça da OS do estoque, conserto do aparelho)
 
 | Sintoma | Causa | Solução |
