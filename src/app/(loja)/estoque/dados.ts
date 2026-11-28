@@ -1,13 +1,14 @@
 import 'server-only'
 import {
   carregarAparelhoCom,
+  carregarConsertosCom,
   carregarEstoqueCom,
   carregarFornecedoresCom,
   carregarItemCom,
   carregarMovimentosCom,
 } from '@/lib/estoque'
 import { perfilEfetivo } from '@/lib/guarda'
-import { exigirArea } from '@/lib/sessao'
+import { contextoAtual, exigirArea } from '@/lib/sessao'
 import { criarClienteServidor } from '@/lib/supabase/servidor'
 
 /** Leituras das telas de Estoque: confere a área e lê pelo cliente da sessão (a RLS isola a loja e o custo). */
@@ -39,11 +40,15 @@ export async function carregarItem(id: string) {
 
 export async function carregarAparelho(id: string) {
   const { supabase, perfil, podeGravar } = await base()
-  const [aparelho, movimentos] = await Promise.all([
+  const [aparelho, movimentos, consertos, ctx] = await Promise.all([
     carregarAparelhoCom(supabase, id, perfil),
     carregarMovimentosCom(supabase, perfil, { aparelhoId: id }, 50),
+    carregarConsertosCom(supabase, id),
+    contextoAtual(),
   ])
-  return { aparelho, movimentos, perfil, podeGravar }
+  // OS de conserto: qualquer perfil, desde que a loja tenha o Serviço e não esteja em modo suporte.
+  const podeAbrirOS = !!ctx?.loja?.modulos.includes('servico') && !ctx.emSuporte
+  return { aparelho, movimentos, consertos, perfil, podeGravar, podeAbrirOS }
 }
 
 export async function carregarParaEntrada() {

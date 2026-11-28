@@ -34,6 +34,7 @@ import {
   carregarOS,
   carregarPagamento,
   carregarPecas,
+  carregarItensEstoque,
   listarServicosDaLoja,
   nomeDoTecnicoDaOS,
 } from '../dados'
@@ -75,6 +76,9 @@ async function Conteudo({ params }: { params: PageProps<'/servico/[id]'>['params
     carregarAssinaturas(id),
   ])
   if (!os) notFound()
+  // Peça do estoque só com o módulo Estoque ligado (spec 13.1: o Serviço funciona sem ele).
+  const estoque =
+    ctx?.loja?.modulos.includes('estoque') && !somenteLeitura && !ehTerminal(os.status) ? await carregarItensEstoque() : null
   const aviso = !os.interna && os.clienteId && !somenteLeitura ? await carregarAviso(os.clienteId, os.tokenPublico) : null
   const deGarantia = os.garantiaDe !== null
   const garantia = os.interna ? null : await carregarGarantia(os.id, os.garantiaDe)
@@ -111,6 +115,10 @@ async function Conteudo({ params }: { params: PageProps<'/servico/[id]'>['params
     ['Cliente', os.clienteId && os.clienteNome ? (
       <Link key="c" href={`/clientes/${os.clienteId}`} className="text-marca hover:underline">
         {os.clienteNome}
+      </Link>
+    ) : os.aparelhoEstoqueId ? (
+      <Link key="c" href={`/estoque/aparelhos/${os.aparelhoEstoqueId}`} className="text-marca hover:underline">
+        OS interna · aparelho do estoque
       </Link>
     ) : os.interna ? 'OS interna' : '—'],
     ['Aparelho', aparelho],
@@ -213,6 +221,7 @@ async function Conteudo({ params }: { params: PageProps<'/servico/[id]'>['params
           podeVerCusto={pecas.podeVerCusto}
           travadas={orcamento.atual?.status === 'enviado' || orcamento.atual?.status === 'aprovado'}
           bloqueado={somenteLeitura || terminal}
+          estoque={estoque}
         />
       </Cartao>
 

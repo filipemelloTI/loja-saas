@@ -2,6 +2,7 @@
 
 import { refresh } from 'next/cache'
 import {
+  abrirOSAparelhoCom,
   registrarEntradaCom,
   registrarSaidaCom,
   salvarAparelhoCom,
@@ -58,6 +59,12 @@ export async function registrarEntrada(dados: DadosEntrada) {
 
 export async function registrarSaida(alvo: { itemId?: string; aparelhoId?: string }, dados: DadosSaida) {
   const r = await registrarSaidaCom(await dependencias(), alvo, dados)
+  if (r.ok) refresh()
+  return r
+}
+
+export async function abrirOSAparelho(aparelhoId: string, defeito: string) {
+  const r = await abrirOSAparelhoCom(await dependencias(), aparelhoId, defeito)
   if (r.ok) refresh()
   return r
 }
