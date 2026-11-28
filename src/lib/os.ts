@@ -207,6 +207,8 @@ export type OSCompleta = {
   garantiaDias: number | null
   /** OS original, quando esta é uma OS de garantia. */
   garantiaDe: string | null
+  /** OS interna de conserto de um aparelho do estoque. */
+  aparelhoEstoqueId: string | null
   checklist: { nome: string; marcado: boolean; observacao: string | null }[]
   historico: {
     deStatus: StatusOS | null
@@ -224,7 +226,7 @@ export type OSCompleta = {
 type Linha = Record<string, unknown>
 
 const COLUNAS_OS =
-  'id, numero, interna, cliente_id, aparelho_tipo, marca, modelo, cor, imei, defeito_relatado, acessorios, observacao, tecnico_id, laudo, previsao_entrega, status, encerrada_em, criado_em, token_publico, garantia_ajuste_dias, garantia_dias, garantia_de'
+  'id, numero, interna, cliente_id, aparelho_tipo, marca, modelo, cor, imei, defeito_relatado, acessorios, observacao, tecnico_id, laudo, previsao_entrega, status, encerrada_em, criado_em, token_publico, garantia_ajuste_dias, garantia_dias, garantia_de, aparelho_estoque_id'
 
 /** Quem pode ver a senha do aparelho (a função do banco confere de novo; aqui só se poupa a ida à rede). */
 const PERFIS_COM_SENHA: Perfil[] = ['dono', 'tecnico']
@@ -321,6 +323,7 @@ export async function carregarOSCom(deps: { supabase: SupabaseClient; perfil: Pe
     garantiaAjusteDias: (o.garantia_ajuste_dias as number | null) ?? null,
     garantiaDias: (o.garantia_dias as number | null) ?? null,
     garantiaDe: (o.garantia_de as string | null) ?? null,
+    aparelhoEstoqueId: (o.aparelho_estoque_id as string | null) ?? null,
     checklist: ((checklist.data ?? []) as Linha[]).map((c) => ({
       nome: c.nome as string,
       marcado: c.marcado as boolean,

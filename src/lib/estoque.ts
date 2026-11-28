@@ -240,3 +240,37 @@ export async function carregarFornecedoresCom(supabase: SupabaseClient): Promise
     ativo: l.ativo as boolean,
   }))
 }
+
+/** Itens que a OS pode usar: ativos, com saldo e preço de venda. Nunca traz custo. */
+export type ItemParaOS = { id: string; nome: string; quantidade: number; precoVenda: number | null }
+
+export async function itensParaOSCom(supabase: SupabaseClient): Promise<ItemParaOS[]> {
+  const { data } = await supabase
+    .from('estoque_itens')
+    .select('id, nome, quantidade, preco_venda')
+    .eq('ativo', true)
+    .order('nome')
+  return ((data ?? []) as Linha[]).map((l) => ({
+    id: l.id as string,
+    nome: l.nome as string,
+    quantidade: l.quantidade as number,
+    precoVenda: num(l.preco_venda),
+  }))
+}
+
+/** OS internas de conserto ligadas a um aparelho do estoque, mais recentes primeiro. */
+export type Conserto = { id: string; numero: number; status: string; criadoEm: string }
+
+export async function carregarConsertosCom(supabase: SupabaseClient, aparelhoId: string): Promise<Conserto[]> {
+  const { data } = await supabase
+    .from('ordens_servico')
+    .select('id, numero, status, criado_em')
+    .eq('aparelho_estoque_id', aparelhoId)
+    .order('criado_em', { ascending: false })
+  return ((data ?? []) as Linha[]).map((l) => ({
+    id: l.id as string,
+    numero: l.numero as number,
+    status: l.status as string,
+    criadoEm: l.criado_em as string,
+  }))
+}

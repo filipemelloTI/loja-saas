@@ -156,3 +156,18 @@ export async function salvarFornecedorCom(
   const novo = (data as { id: string }[] | null)?.[0]?.id
   return novo ? { ok: true, id: novo } : { ok: false, erro: 'Fornecedor não encontrado' }
 }
+
+/** Abre a OS interna de conserto de um aparelho do estoque. Qualquer perfil (não envolve custo). */
+export async function abrirOSAparelhoCom(
+  deps: Dependencias,
+  aparelhoId: string,
+  defeito: string,
+): Promise<Resultado & { id?: string }> {
+  if (!aparelhoId) return { ok: false, erro: 'Dados inválidos' }
+  if (!defeito.trim()) return { ok: false, erro: 'Descreva o que precisa ser feito no aparelho.' }
+  const membro = await deps.membroDaSessao()
+  if (!membro) return ACESSO_NEGADO
+  const { data, error } = await deps.supabase.rpc('abrir_os_aparelho', { aparelho: aparelhoId, defeito: defeito.trim() })
+  if (error) return erroDoBanco(error)
+  return { ok: true, id: data as string }
+}
