@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Dependencias } from '@/lib/os'
 import type { Perfil } from '@/lib/tipos'
-import { registrarVendaCom, SO_VENDEDOR } from '@/lib/vendas-acoes'
+import { cancelarVendaCom, registrarVendaCom, SO_DONO_CANCELA, SO_VENDEDOR } from '@/lib/vendas-acoes'
 import { rotuloPagamento, saldoPagamento, subtotalVenda, textoGarantia } from '@/lib/vendas'
 
 const AP = '11111111-1111-4111-8111-111111111111'
@@ -86,7 +86,45 @@ describe('registrar venda', () => {
         { forma: 'credito', parcelas: 10, valor: 1500 },
       ],
       p_observacao: null,
+      p_troca: null,
     })
+  })
+
+  it('troca: exige cliente, não passa do total e conta como pagamento', async () => {
+    const { d, supabase } = falso()
+    const troca = { marca: 'Apple', modelo: 'iPhone 11', situacao: 'em_preparacao' as const, valor: 1200, estado: 'Tela riscada' }
+    expect(await registrarVendaCom(d, { linhas: [capinha], desconto: 0, pagamentos: [], troca: { ...troca, valor: 60 } })).toEqual({
+      ok: false,
+      erro: 'Troca precisa do cliente, por causa do termo de recebimento.',
+    })
+    expect(await registrarVendaCom(d, { clienteId: CLI, linhas: [capinha], desconto: 0, pagamentos: [], troca })).toEqual({
+      ok: false,
+      erro: 'O valor da troca passa do total da venda.',
+    })
+    expect(supabase.rpc).not.toHaveBeenCalled()
+
+    const r = await registrarVendaCom(d, {
+      clienteId: CLI,
+      linhas: [iphone],
+      desconto: 0,
+      pagamentos: [{ forma: 'pix', valor: 1300 }],
+      troca,
+    })
+    expect(r).toEqual({ ok: true, id: 'V1' })
+    expect(supabase.rpc).toHaveBeenCalledWith(
+      'registrar_venda',
+      expect.objectContaining({ p_troca: expect.objectContaining({ modelo: 'iPhone 11', valor: 1200, situacao: 'em_preparacao', imei: null }) }),
+    )
+  })
+
+  it('cancelar: só o Dono, com motivo', async () => {
+    const atend = falso('atendente')
+    expect(await cancelarVendaCom(atend.d, 'V1', 'Desistiu')).toEqual({ ok: false, erro: SO_DONO_CANCELA })
+    const dono = falso('dono', { error: null })
+    expect(await cancelarVendaCom(dono.d, 'V1', '  ')).toEqual({ ok: false, erro: 'Diga o motivo do cancelamento.' })
+    expect(await cancelarVendaCom(dono.d, 'V1', ' Desistiu ')).toEqual({ ok: true })
+    expect(dono.supabase.rpc).toHaveBeenCalledWith('cancelar_venda', { venda: 'V1', motivo: 'Desistiu' })
+    expect(atend.supabase.rpc).not.toHaveBeenCalled()
   })
 
   it('erro do banco (aparelho já vendido) chega em português', async () => {

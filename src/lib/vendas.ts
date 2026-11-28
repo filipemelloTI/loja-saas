@@ -18,7 +18,10 @@ export type ResumoVenda = {
   clienteNome: string | null
   total: number
   lucro: number | null
+  cancelada: boolean
 }
+
+export type TrocaDaVenda = { aparelhoId: string; descricao: string; imei: string | null; bateria: number | null; valor: number; estado: string | null }
 
 export type ItemDaVenda = {
   id: string
@@ -44,12 +47,20 @@ export type VendaCompleta = {
   observacao: string | null
   itens: ItemDaVenda[]
   pagamentos: PagamentoDaVenda[]
+  troca: TrocaDaVenda | null
+  cancelada: { em: string; motivo: string | null } | null
   /** Só para o Dono. */
   custo: number | null
   lucro: number | null
 }
 
-export const ROTULO_FORMA: Record<string, string> = { pix: 'Pix', dinheiro: 'Dinheiro', debito: 'Débito', credito: 'Crédito' }
+export const ROTULO_FORMA: Record<string, string> = {
+  pix: 'Pix',
+  dinheiro: 'Dinheiro',
+  debito: 'Débito',
+  credito: 'Crédito',
+  troca: 'Aparelho na troca',
+}
 
 export function rotuloPagamento(p: PagamentoDaVenda): string {
   const forma = ROTULO_FORMA[p.forma] ?? p.forma
@@ -131,7 +142,7 @@ async function custosPorVenda(supabase: SupabaseClient, vendaIds: string[]): Pro
 export async function listarVendasCom(supabase: SupabaseClient, perfil: Perfil, limite = 200): Promise<ResumoVenda[]> {
   const { data } = await supabase
     .from('vendas')
-    .select('id, numero, criado_em, total, clientes(nome)')
+    .select('id, numero, criado_em, total, status, clientes(nome)')
     .order('criado_em', { ascending: false })
     .limit(limite)
   const linhas = (data ?? []) as Linha[]
@@ -139,13 +150,16 @@ export async function listarVendasCom(supabase: SupabaseClient, perfil: Perfil, 
   return linhas.map((l) => {
     const total = Number(l.total)
     const custo = custos.get(l.id as string)
+    const cancelada = l.status === 'cancelada'
     return {
       id: l.id as string,
       numero: l.numero as number,
       criadoEm: l.criado_em as string,
       clienteNome: (l.clientes as { nome: string } | null)?.nome ?? null,
       total,
-      lucro: custo === undefined ? null : Math.round((total - custo) * 100) / 100,
+      // Venda cancelada não deu lucro: tudo voltou para o estoque.
+      lucro: custo === undefined || cancelada ? null : Math.round((total - custo) * 100) / 100,
+      cancelada,
     }
   })
 }
@@ -153,17 +167,24 @@ export async function listarVendasCom(supabase: SupabaseClient, perfil: Perfil, 
 export async function carregarVendaCom(supabase: SupabaseClient, id: string, perfil: Perfil): Promise<VendaCompleta | null> {
   const { data: v } = await supabase
     .from('vendas')
-    .select('id, numero, criado_em, subtotal, desconto, total, observacao, clientes(id, nome, telefone), membros(nome)')
+    .select(
+      'id, numero, criado_em, subtotal, desconto, total, observacao, status, cancelada_em, motivo_cancelamento, clientes(id, nome, telefone), membros(nome)',
+    )
     .eq('id', id)
     .maybeSingle()
   if (!v) return null
-  const [{ data: itens }, { data: pags }] = await Promise.all([
+  const [{ data: itens }, { data: pags }, { data: trc }] = await Promise.all([
     supabase
       .from('venda_itens')
       .select('id, descricao, quantidade, preco_unitario, garantia_dias, aparelho_id')
       .eq('venda_id', id)
       .order('id'),
     supabase.from('venda_pagamentos').select('forma, parcelas, valor').eq('venda_id', id),
+    supabase
+      .from('venda_trocas')
+      .select('aparelho_id, valor, estado, aparelhos(marca, modelo, armazenamento, cor, imei, bateria)')
+      .eq('venda_id', id)
+      .maybeSingle(),
   ])
   const linhas = (itens ?? []) as Linha[]
   let custos = new Map<string, number>()
@@ -186,7 +207,22 @@ export async function carregarVendaCom(supabase: SupabaseClient, id: string, per
     custoUnitario: custos.get(l.id as string) ?? null,
   }))
   const custo = perfil === 'dono' ? Math.round(itensVenda.reduce((s, i) => s + i.quantidade * (i.custoUnitario ?? 0), 0) * 100) / 100 : null
+  const cancelada = venda.status === 'cancelada'
+  const t = trc as Linha | null
+  const apTroca = t?.aparelhos as { marca: string; modelo: string; armazenamento: string | null; cor: string | null; imei: string | null; bateria: number | null } | null
   return {
+    troca:
+      t && apTroca
+        ? {
+            aparelhoId: t.aparelho_id as string,
+            descricao: descreverAparelho(apTroca),
+            imei: apTroca.imei,
+            bateria: apTroca.bateria,
+            valor: Number(t.valor),
+            estado: (t.estado as string) ?? null,
+          }
+        : null,
+    cancelada: cancelada ? { em: venda.cancelada_em as string, motivo: (venda.motivo_cancelamento as string) ?? null } : null,
     id: venda.id as string,
     numero: venda.numero as number,
     criadoEm: venda.criado_em as string,
@@ -199,6 +235,6 @@ export async function carregarVendaCom(supabase: SupabaseClient, id: string, per
     itens: itensVenda,
     pagamentos: ((pags ?? []) as Linha[]).map((p) => ({ forma: p.forma as string, parcelas: num(p.parcelas), valor: Number(p.valor) })),
     custo,
-    lucro: custo === null ? null : Math.round((total - custo) * 100) / 100,
+    lucro: custo === null || cancelada ? null : Math.round((total - custo) * 100) / 100,
   }
 }
