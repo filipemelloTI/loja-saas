@@ -3,6 +3,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { AreaProtegida } from '@/components/AreaProtegida'
 import { classesBotao, Roda } from '@/components/ui/Botao'
+import { Selo } from '@/components/ui/Selo'
 import { TabelaResponsiva } from '@/components/ui/TabelaResponsiva'
 import { formatarReais } from '@/lib/dinheiro'
 import { formatarDataHora } from '@/lib/formatar'
@@ -55,9 +56,12 @@ async function Conteudo() {
           {
             titulo: 'Nº',
             valor: (v) => (
-              <Link href={`/vendas/${v.id}`} className="numeros text-marca-forte underline-offset-4 hover:underline">
-                Nº {v.numero}
-              </Link>
+              <span className="inline-flex flex-wrap items-center gap-2">
+                <Link href={`/vendas/${v.id}`} className="numeros text-marca-forte underline-offset-4 hover:underline">
+                  Nº {v.numero}
+                </Link>
+                {v.cancelada && <Selo tom="perigo">Cancelada</Selo>}
+              </span>
             ),
           },
           { titulo: 'Quando', valor: (v) => <span className="numeros">{formatarDataHora(v.criadoEm)}</span> },

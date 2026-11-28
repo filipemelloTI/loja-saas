@@ -5,7 +5,7 @@ import type { Dependencias } from '@/lib/os'
 import { exigirArea } from '@/lib/sessao'
 import { criarClienteServidor } from '@/lib/supabase/servidor'
 import type { Perfil } from '@/lib/tipos'
-import { registrarVendaCom, type DadosVenda } from '@/lib/vendas-acoes'
+import { cancelarVendaCom, registrarVendaCom, type DadosVenda } from '@/lib/vendas-acoes'
 
 /** Módulo liberado + membro ativo e perfil conferidos pela sessão no servidor (mesmo padrão do Serviço). */
 async function dependencias(): Promise<Dependencias> {
@@ -29,6 +29,12 @@ async function dependencias(): Promise<Dependencias> {
 
 export async function registrarVenda(dados: DadosVenda) {
   const r = await registrarVendaCom(await dependencias(), dados)
+  if (r.ok) refresh()
+  return r
+}
+
+export async function cancelarVenda(vendaId: string, motivo: string) {
+  const r = await cancelarVendaCom(await dependencias(), vendaId, motivo)
   if (r.ok) refresh()
   return r
 }

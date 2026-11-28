@@ -22,6 +22,30 @@ const valorOuZero = (t: string) => {
 
 type Linha = { chave: number; vendavel: Vendavel; quantidade: string; preco: string }
 type Pagamento = { chave: number; forma: string; parcelas: string; valor: string }
+type Troca = {
+  marca: string
+  modelo: string
+  cor: string
+  armazenamento: string
+  imei: string
+  bateria: string
+  estado: string
+  situacao: 'em_preparacao' | 'disponivel'
+  precoVenda: string
+  valor: string
+}
+const TROCA_VAZIA: Troca = {
+  marca: '',
+  modelo: '',
+  cor: '',
+  armazenamento: '',
+  imei: '',
+  bateria: '',
+  estado: '',
+  situacao: 'em_preparacao',
+  precoVenda: '',
+  valor: '',
+}
 let proxima = 1
 
 export function NovaVenda({ vendaveis, formas }: { vendaveis: Vendavel[]; formas: string[] }) {
@@ -34,6 +58,7 @@ export function NovaVenda({ vendaveis, formas }: { vendaveis: Vendavel[]; formas
   const [pagamentos, setPagamentos] = useState<Pagamento[]>([{ chave: proxima++, forma: formas[0] ?? 'pix', parcelas: '1', valor: '' }])
   const [tocado, setTocado] = useState(false)
   const [observacao, setObservacao] = useState('')
+  const [troca, setTroca] = useState<Troca | null>(null)
   const [msg, setMsg] = useState<{ ok: boolean; texto: string } | null>(null)
   const [pendente, iniciar] = useTransition()
 
@@ -41,9 +66,12 @@ export function NovaVenda({ vendaveis, formas }: { vendaveis: Vendavel[]; formas
     linhas.map((l) => ({ quantidade: l.vendavel.tipo === 'item' ? Number(l.quantidade) || 0 : 1, preco: valorOuZero(l.preco) })),
   )
   const total = Math.max(subtotal - valorOuZero(desconto), 0)
-  // Enquanto só há uma forma e ninguém mexeu no valor, ela acompanha o total.
-  const pagos = pagamentos.map((p, i) => (i === 0 && pagamentos.length === 1 && !tocado ? { ...p, valor: paraTexto(total) } : p))
-  const saldo = saldoPagamento(total, pagos.map((p) => ({ valor: valorOuZero(p.valor) })))
+  const valorTroca = troca ? valorOuZero(troca.valor) : 0
+  // Enquanto só há uma forma e ninguém mexeu no valor, ela acompanha o que falta (total − troca).
+  const pagos = pagamentos.map((p, i) =>
+    i === 0 && pagamentos.length === 1 && !tocado ? { ...p, valor: paraTexto(Math.max(total - valorTroca, 0)) } : p,
+  )
+  const saldo = saldoPagamento(total, [...pagos.map((p) => ({ valor: valorOuZero(p.valor) })), { valor: valorTroca }])
   const usados = new Set(linhas.map((l) => l.vendavel.id))
   const disponiveis = vendaveis.filter((v) => !usados.has(v.id))
   const temAparelho = linhas.some((l) => l.vendavel.tipo === 'aparelho')
@@ -83,10 +111,36 @@ export function NovaVenda({ vendaveis, formas }: { vendaveis: Vendavel[]; formas
       if (valor === 0) continue
       pags.push({ forma: p.forma, parcelas: p.forma === 'credito' ? Number(p.parcelas) || 1 : undefined, valor })
     }
+    let dadosTroca: DadosVenda['troca']
+    if (troca) {
+      const valor = lerReais(troca.valor)
+      if (Number.isNaN(valor)) return setMsg({ ok: false, texto: 'Valor da avaliação inválido. Exemplo: 1.200,00.' })
+      const preco = troca.precoVenda.trim() ? lerReais(troca.precoVenda) : undefined
+      if (Number.isNaN(preco)) return setMsg({ ok: false, texto: 'Preço de venda do aparelho da troca inválido.' })
+      dadosTroca = {
+        marca: troca.marca,
+        modelo: troca.modelo,
+        cor: troca.cor,
+        armazenamento: troca.armazenamento,
+        imei: troca.imei,
+        bateria: troca.bateria ? Number(troca.bateria) : undefined,
+        estado: troca.estado,
+        situacao: troca.situacao,
+        precoVenda: preco,
+        valor,
+      }
+    }
     setMsg(null)
     iniciar(async () => {
       try {
-        const r = await registrarVenda({ clienteId: cliente?.id, linhas: linhasVenda, desconto: descontoLido, pagamentos: pags, observacao })
+        const r = await registrarVenda({
+          clienteId: cliente?.id,
+          linhas: linhasVenda,
+          desconto: descontoLido,
+          pagamentos: pags,
+          observacao,
+          troca: dadosTroca,
+        })
         if (!r.ok) return setMsg({ ok: false, texto: r.erro })
         if (r.id) router.push(`/vendas/${r.id}`)
       } catch {
@@ -97,7 +151,7 @@ export function NovaVenda({ vendaveis, formas }: { vendaveis: Vendavel[]; formas
 
   return (
     <form onSubmit={enviar} className="flex flex-col gap-8">
-      <SecaoCliente cliente={cliente} setCliente={setCliente} obrigatorio={temAparelho} />
+      <SecaoCliente cliente={cliente} setCliente={setCliente} obrigatorio={temAparelho || !!troca} />
 
       <section aria-labelledby={`${base}-itens`} className="flex flex-col gap-4">
         <h2 id={`${base}-itens`} className="font-titulo text-lg font-semibold text-tinta">
@@ -189,6 +243,7 @@ export function NovaVenda({ vendaveis, formas }: { vendaveis: Vendavel[]; formas
         <h2 id={`${base}-pag`} className="font-titulo text-lg font-semibold text-tinta">
           Pagamento
         </h2>
+        <SecaoTroca troca={troca} setTroca={setTroca} />
         <Campo name="desconto" rotulo="Desconto (R$)" opcional inputMode="decimal" placeholder="0,00" value={desconto} onChange={(e) => setDesconto(e.target.value)} className="sm:max-w-xs" />
         <ul className="flex flex-col gap-3">
           {pagos.map((p, i) => (
@@ -260,6 +315,12 @@ export function NovaVenda({ vendaveis, formas }: { vendaveis: Vendavel[]; formas
           <dd className="numeros text-right">{formatarReais(valorOuZero(desconto))}</dd>
           <dt className="font-semibold">Total</dt>
           <dd className="numeros text-right text-xl font-bold">{formatarReais(total)}</dd>
+          {troca && (
+            <>
+              <dt className="text-tinta-suave">Aparelho na troca</dt>
+              <dd className="numeros text-right">− {formatarReais(valorTroca)}</dd>
+            </>
+          )}
         </dl>
         {linhas.length > 0 && saldo !== 0 && (
           <p className="text-sobre-sinal-suave">{saldo > 0 ? `Falta receber ${formatarReais(saldo)}.` : `Os pagamentos passam do total em ${formatarReais(-saldo)}.`}</p>
@@ -272,6 +333,92 @@ export function NovaVenda({ vendaveis, formas }: { vendaveis: Vendavel[]; formas
         <Retorno msg={msg} />
       </div>
     </form>
+  )
+}
+
+/** Aparelho do cliente na troca: avaliação, estado e quanto abate (spec 10.2). */
+function SecaoTroca({ troca, setTroca }: { troca: Troca | null; setTroca: (t: Troca | null) => void }) {
+  const base = useId()
+  const mudar = (parte: Partial<Troca>) => troca && setTroca({ ...troca, ...parte })
+  return (
+    <div className="flex flex-col gap-3 rounded-lg border border-linha p-4">
+      <label className="flex min-h-11 items-center gap-3 font-semibold text-tinta">
+        <input
+          type="checkbox"
+          checked={!!troca}
+          onChange={(e) => setTroca(e.target.checked ? { ...TROCA_VAZIA } : null)}
+          className="size-5 accent-marca"
+        />
+        Cliente vai dar um aparelho na troca
+      </label>
+      {troca && (
+        <div className="grid gap-3 sm:grid-cols-2">
+          {(
+            [
+              ['marca', 'Marca do aparelho da troca', false],
+              ['modelo', 'Modelo do aparelho da troca', false],
+              ['cor', 'Cor', true],
+              ['armazenamento', 'Armazenamento', true],
+              ['imei', 'IMEI ou nº de série', true],
+              ['bateria', 'Saúde da bateria (%)', true],
+            ] as const
+          ).map(([campo, rotulo, opc]) => (
+            <Campo
+              key={campo}
+              name={`troca-${campo}`}
+              id={`${base}-${campo}`}
+              rotulo={rotulo}
+              opcional={opc}
+              inputMode={campo === 'imei' || campo === 'bateria' ? 'numeric' : undefined}
+              value={troca[campo]}
+              onChange={(e) => mudar({ [campo]: e.target.value })}
+            />
+          ))}
+          <Campo
+            className="sm:col-span-2"
+            name="troca-estado"
+            id={`${base}-estado`}
+            rotulo="Estado do aparelho"
+            opcional
+            placeholder="Ex.: tela riscada, Face ID funcionando, sem caixa"
+            value={troca.estado}
+            onChange={(e) => mudar({ estado: e.target.value })}
+          />
+          <Campo
+            name="troca-valor"
+            id={`${base}-valor`}
+            rotulo="Valor da avaliação (R$)"
+            inputMode="decimal"
+            placeholder="0,00"
+            value={troca.valor}
+            onChange={(e) => mudar({ valor: e.target.value })}
+            dica="Abate do total e vira o custo do aparelho no estoque."
+          />
+          <div className="flex flex-col gap-1.5">
+            <Rotulo htmlFor={`${base}-sit`}>Entra no estoque como</Rotulo>
+            <select
+              id={`${base}-sit`}
+              value={troca.situacao}
+              onChange={(e) => mudar({ situacao: e.target.value as Troca['situacao'] })}
+              className={CAIXA}
+            >
+              <option value="em_preparacao">Em preparação</option>
+              <option value="disponivel">Disponível para venda</option>
+            </select>
+          </div>
+          <Campo
+            name="troca-preco"
+            id={`${base}-preco`}
+            rotulo="Preço de venda depois (R$)"
+            opcional
+            inputMode="decimal"
+            placeholder="0,00"
+            value={troca.precoVenda}
+            onChange={(e) => mudar({ precoVenda: e.target.value })}
+          />
+        </div>
+      )}
+    </div>
   )
 }
 
