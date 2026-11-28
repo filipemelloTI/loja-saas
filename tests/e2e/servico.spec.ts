@@ -73,13 +73,14 @@ async function avancar(page: Page, de: StatusOS, para: StatusOS) {
   expect(avancosDe(de), `${para} deve ser avanço de ${de}`).toContain(para)
   const antes = await historico(page).count()
   await page.getByRole('button', { name: ROTULO_STATUS[para].rotulo, exact: true }).click()
-  await expect(historico(page)).toHaveCount(antes + 1)
+  // O `next dev` às vezes leva mais de 20 s para devolver a página atualizada depois da ação.
+  await expect(historico(page)).toHaveCount(antes + 1, { timeout: 60_000 })
   await expect(cabecalho(page)).toContainText(ROTULO_STATUS[para].rotulo)
 }
 
 test('serviço ponta a ponta: cliente, OS, orçamento, entrega, link do cliente e técnico', async ({ page, browser }) => {
   // Fluxo longo (Fases A a D) e o servidor de desenvolvimento compila cada rota na primeira visita.
-  test.setTimeout(240_000)
+  test.setTimeout(420_000)
   const nomeLoja = `Loja OS ${run}`
   let linkDono = ''
   let urlOS = ''
@@ -253,7 +254,7 @@ test('serviço ponta a ponta: cliente, OS, orçamento, entrega, link do cliente 
 
     await page.getByRole('button', { name: 'Entregar aparelho' }).click()
     await page.getByRole('button', { name: 'Confirmar entrega' }).click()
-    await expect(cabecalho(page)).toContainText(ROTULO_STATUS.entregue.rotulo)
+    await expect(cabecalho(page)).toContainText(ROTULO_STATUS.entregue.rotulo, { timeout: 60_000 })
 
     const sobrou = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Quanto sobrou' }) })
     await expect(sobrou).toContainText(/R\$\s370,00/)

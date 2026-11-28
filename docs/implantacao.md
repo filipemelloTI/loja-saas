@@ -187,6 +187,16 @@ Tudo que mordeu durante a montagem. Formato do projeto: **sintoma → causa → 
 | `getByRole('region', { name: 'Quanto sobrou' })` não acha o bloco | O `Cartao` é uma `<section>` **sem nome acessível**, então não vira "region" | Localizar pela seção que contém o título: `page.locator('section').filter({ has: page.getByRole('heading', { name: '…' }) })` |
 | Teste de banco (pgTAP) que passava começa a falhar depois de rodar o e2e ou de testar na mão | O teste **conta linhas do banco inteiro** (`count(*)` fora da sessão de um usuário) e pega dados reais deixados pelo e2e | Todo `count`/`update` feito como servidor no teste filtra pela loja ou OS **criada no próprio teste** |
 
+### Estoque — Fase B (peça da OS do estoque, conserto do aparelho)
+
+| Sintoma | Causa | Solução |
+|---|---|---|
+| Entrega da OS recusada: "Falta <item> no estoque: há N, a OS usa M." | A peça do estoque só baixa na entrega e o saldo não cobre | Dar entrada da peça (compra ou inventário) e entregar de novo. Nada foi baixado na tentativa |
+| Dono não consegue digitar o custo de uma peça "Do estoque" | O custo dela é o custo médio do estoque, gravado na entrega | Esperado. Para custo manual, lance a peça "Digitar à mão" |
+| Opção "Do estoque" não aparece no bloco Peças | Loja sem o módulo Estoque, ou OS encerrada | Esperado (o Serviço funciona sem Estoque, spec 13.1) |
+| "Este aparelho já tem uma OS de conserto aberta (nº X)." | Uma OS de conserto por vez para cada aparelho | Terminar (entregar ou devolver) a OS aberta primeiro |
+| E2E e telas locais muito lentos (login 8 s, proxy 5 s), falhas por tempo em pontos aleatórios | Máquina virtual do Docker com pouca memória (1,86 GB) dividida entre Supabase local e outros contêineres (ex.: n8n do master-iphone) | Parar contêineres que não estão em uso ou aumentar a memória do Docker Desktop (Settings → Resources) e rodar de novo |
+
 ### Estoque — Fase A (cadastro, entradas, saídas)
 
 | Sintoma | Causa | Solução |
