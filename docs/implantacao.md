@@ -187,6 +187,16 @@ Tudo que mordeu durante a montagem. Formato do projeto: **sintoma → causa → 
 | `getByRole('region', { name: 'Quanto sobrou' })` não acha o bloco | O `Cartao` é uma `<section>` **sem nome acessível**, então não vira "region" | Localizar pela seção que contém o título: `page.locator('section').filter({ has: page.getByRole('heading', { name: '…' }) })` |
 | Teste de banco (pgTAP) que passava começa a falhar depois de rodar o e2e ou de testar na mão | O teste **conta linhas do banco inteiro** (`count(*)` fora da sessão de um usuário) e pega dados reais deixados pelo e2e | Todo `count`/`update` feito como servidor no teste filtra pela loja ou OS **criada no próprio teste** |
 
+### Vendas — Fase B (troca e cancelamento)
+
+| Sintoma | Causa | Solução |
+|---|---|---|
+| "O valor da troca passa do total da venda." | A loja não devolve diferença em dinheiro pela troca | Incluir mais itens na venda ou baixar o valor da avaliação |
+| "Troca precisa do cliente, por causa do termo de recebimento." | O termo é no nome do cliente | Buscar ou cadastrar o cliente antes |
+| Aparelho da troca não aparece para vender | Entrou "Em preparação" (padrão) | Mudar para Disponível na ficha do aparelho, ou abrir a OS de conserto |
+| "O aparelho recebido na troca já saiu do estoque." ao cancelar | O aparelho da troca já foi vendido ou baixado | Cancelar/ajustar primeiro a venda desse aparelho; só depois cancelar esta |
+| Venda cancelada, mas o cliente não recebeu o dinheiro | O cancelamento só mexe no estoque e no lucro | Devolver o pagamento por fora (Pix, dinheiro, estorno do cartão) |
+
 ### Vendas — Fase A (venda, baixa, pagamento, recibo)
 
 | Sintoma | Causa | Solução |
@@ -197,7 +207,7 @@ Tudo que mordeu durante a montagem. Formato do projeto: **sintoma → causa → 
 | "Os pagamentos somam R$ X, mas o total é R$ Y." / "Falta receber" | A soma das formas não fecha o total | Ajustar os valores; com uma forma só, o valor acompanha o total sozinho até ser editado |
 | "Esta forma de pagamento não está ativa na loja." | A forma foi desligada em Configurações | Religar em Configurações → Vendas e OS, ou usar outra forma |
 | A mensagem de WhatsApp da venda termina em "Detalhes:" vazio | A venda não tem link público (só a OS tem); `{link}` fica em branco | Editar o texto de "Venda concluída" em Configurações → Mensagens e tirar o `{link}` |
-| Venda registrada errada | Não há cancelamento nesta fase | Fica para a Fase B (devolução/cancelamento). Por ora, ajustar o estoque com entrada "Devolução de cliente" |
+| Venda registrada errada | — | O Dono cancela pela página da venda (Fase B): os itens voltam ao estoque |
 
 ### Estoque — Fase B (peça da OS do estoque, conserto do aparelho)
 
