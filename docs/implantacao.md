@@ -4,12 +4,31 @@ Como colocar a plataforma no ar (Supabase na nuvem + Netlify) e criar a primeira
 de verdade. O produto é white-label: o cliente (o cunhado) só vê o WhatsApp e o painel
 da loja; ele não sabe nem precisa saber da infraestrutura.
 
-A fundação já foi testada ponta a ponta localmente (`npm run test:e2e`): admin cria
-loja → Dono define senha → menu certo por plano e por perfil. Falta só publicar.
+Todos os módulos da spec têm a primeira fase pronta e testada ponta a ponta localmente
+(`npm run test:e2e`): Configurações, Clientes, Serviço, Estoque, Vendas, Fornecedores,
+Financeiro e os avisos da tela inicial.
 
 ---
 
-## O que falta (passos do Filipe)
+## Lançamento dos módulos (checklist)
+
+A fundação já está no ar (passos 1–8 abaixo, feitos uma vez). Para liberar os módulos:
+
+1. **Merge dos PRs na ordem** em que foram empilhados (cada um aponta para o anterior e
+   passa a apontar para o `main` sozinho quando o anterior entra).
+2. **Banco**: na pasta `loja-saas`, `npx supabase db push --remote` e escolher **Yes**.
+   Rodar de novo até aparecer "Remote database is up to date".
+3. **Netlify**: conferir `NEXT_PUBLIC_SITE_URL` (sem ela o link de acompanhamento do
+   cliente fica de fora) e esperar o deploy do `main` terminar.
+4. **Loja**: no painel da plataforma, conferir que a loja tem os módulos ligados
+   (Serviço, Estoque, Vendas, Fornecedores, Financeiro). Vendas exige Estoque.
+5. **Segurança**: trocar a senha do banco (Project Settings → Database) se ela já apareceu
+   em histórico de terminal, chat ou print.
+6. **Teste geral** no site publicado, com o perfil Dono e com um técnico/atendente.
+
+---
+
+## O que foi feito na publicação da fundação (passos do Filipe)
 
 Estes passos usam **suas** contas e senhas. O executor (Claude) **não** cria conta, não
 digita senha e não publica no seu lugar — ele te guia. Faça nesta ordem:
