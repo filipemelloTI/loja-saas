@@ -3,6 +3,7 @@
 import { refresh } from 'next/cache'
 import { salvarFornecedorCom, type DadosFornecedor } from '@/lib/estoque-acoes'
 import { registrarListaCom, removerDeParaCom, resolverErroCom, salvarDeParaCom } from '@/lib/listas/acoes'
+import { importarPlanilhaCom } from '@/lib/listas/importar'
 import type { Dependencias } from '@/lib/os'
 import { exigirArea } from '@/lib/sessao'
 import { criarClienteServidor } from '@/lib/supabase/servidor'
@@ -48,6 +49,12 @@ export async function removerDePara(id: string) {
 
 export async function resolverErro(id: string) {
   const r = await resolverErroCom(await dependencias(), id)
+  if (r.ok) refresh()
+  return r
+}
+
+export async function importarPlanilha(textoFornecedores: string, textoDePara: string) {
+  const r = await importarPlanilhaCom(await dependencias(), textoFornecedores, textoDePara)
   if (r.ok) refresh()
   return r
 }
