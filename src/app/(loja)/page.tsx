@@ -5,6 +5,9 @@ import { Icone, type NomeIcone } from '@/components/Icone'
 import { contextoAtual } from '@/lib/sessao'
 import { perfilEfetivo } from '@/lib/guarda'
 import { itensMenu } from '@/lib/menu'
+import { Roda } from '@/components/ui/Botao'
+import { carregarAvisosCom, type Aviso } from '@/lib/avisos'
+import { criarClienteServidor } from '@/lib/supabase/servidor'
 
 export default function Inicio() {
   return (
@@ -16,21 +19,64 @@ export default function Inicio() {
       </Suspense>
 
       <Cartao etiqueta="Hoje" titulo="Avisos">
-        <div className="flex items-start gap-3">
-          <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-lg bg-superficie-2 text-tinta-suave">
-            <Icone nome="inicio" className="size-5" />
-          </span>
-          <p className="max-w-prose text-pretty text-tinta-suave">
-            Nada por aqui ainda. Aparelhos prontos para entrega, estoque acabando e contas a
-            vencer vão aparecer nesta lista.
-          </p>
-        </div>
+        <Suspense
+          fallback={
+            <p role="status" className="flex items-center gap-2 text-tinta-suave">
+              <Roda /> Conferindo…
+            </p>
+          }
+        >
+          <ListaAvisos />
+        </Suspense>
       </Cartao>
 
       <Suspense fallback={null}>
         <Atalhos />
       </Suspense>
     </div>
+  )
+}
+
+const COR_TOM: Record<Aviso['tom'], string> = {
+  info: 'bg-marca',
+  aviso: 'bg-sinal',
+  perigo: 'bg-perigo',
+}
+
+/** Avisos do dia (spec §13), só do que este perfil vê nos módulos da loja. */
+async function ListaAvisos() {
+  const ctx = await contextoAtual()
+  const perfil = ctx ? perfilEfetivo(ctx) : null
+  if (!ctx?.loja || !perfil) return null
+  const avisos = await carregarAvisosCom(await criarClienteServidor(), perfil, ctx.loja.modulos)
+
+  if (!avisos.length) {
+    return (
+      <div className="flex items-start gap-3">
+        <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-lg bg-superficie-2 text-tinta-suave">
+          <Icone nome="inicio" className="size-5" />
+        </span>
+        <p className="max-w-prose text-pretty text-tinta-suave">
+          Nada pendente agora. Aparelhos prontos, orçamentos sem resposta, garantias vencendo e estoque acabando aparecem aqui.
+        </p>
+      </div>
+    )
+  }
+
+  return (
+    <ul aria-label="Avisos de hoje" className="flex flex-col divide-y divide-linha">
+      {avisos.map((a) => (
+        <li key={a.chave}>
+          <Link href={a.href} className="group flex min-h-12 items-center gap-3 py-2 text-tinta hover:text-marca-forte">
+            <span aria-hidden className={`size-2.5 shrink-0 rounded-full ${COR_TOM[a.tom]}`} />
+            <span className="min-w-0 flex-1 text-pretty">{a.texto}</span>
+            <span aria-hidden className="text-tinta-suave transition-transform group-hover:translate-x-0.5">
+              →
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
   )
 }
 
