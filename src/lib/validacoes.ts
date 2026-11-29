@@ -234,3 +234,45 @@ export const esquemaFornecedor = z.object({
   telefones: z.array(z.string().regex(/^\d{10,13}$/, 'Telefone com DDD, só números')).max(5, 'No máximo 5 telefones'),
   ativo: z.boolean(),
 })
+
+// Vendas ---------------------------------------------------------------------------
+const linhaVendaAparelho = z.object({ tipo: z.literal('aparelho'), aparelhoId: z.string().uuid('Aparelho inválido'), preco: dinheiro })
+const linhaVendaItem = z.object({
+  tipo: z.literal('item'),
+  itemId: z.string().uuid('Item inválido'),
+  quantidade: z.number({ message: 'Informe a quantidade' }).int('Use um número inteiro').min(1, 'Mínimo 1').max(999, 'Máximo 999'),
+  preco: dinheiro,
+})
+const pagamentoVenda = z
+  .object({
+    forma: z.string().min(1, 'Escolha a forma de pagamento'),
+    parcelas: z.number().int().min(1, 'Parcelas entre 1 e 24').max(24, 'Parcelas entre 1 e 24').optional(),
+    valor: z.number({ message: 'Informe o valor' }).positive('O valor precisa ser maior que zero'),
+  })
+  .refine((p) => p.forma !== 'credito' || p.parcelas !== undefined, { message: 'Informe as parcelas do crédito', path: ['parcelas'] })
+
+const centavos = (v: number) => Math.round(v * 100)
+
+export const esquemaVenda = z
+  .object({
+    clienteId: z.string().uuid('Cliente inválido').optional(),
+    linhas: z
+      .array(z.discriminatedUnion('tipo', [linhaVendaAparelho, linhaVendaItem]))
+      .min(1, 'Inclua ao menos um item na venda.')
+      .max(50, 'No máximo 50 itens por venda.'),
+    desconto: dinheiro,
+    pagamentos: z.array(pagamentoVenda).max(10, 'No máximo 10 formas de pagamento'),
+    observacao: textoOpcional,
+  })
+  .refine((v) => !v.linhas.some((l) => l.tipo === 'aparelho') || !!v.clienteId, {
+    message: 'Venda de aparelho precisa do cliente, por causa da garantia.',
+    path: ['clienteId'],
+  })
+  .refine((v) => new Set(v.linhas.filter((l) => l.tipo === 'aparelho').map((l) => l.aparelhoId)).size === v.linhas.filter((l) => l.tipo === 'aparelho').length, {
+    message: 'O mesmo aparelho está duas vezes na venda.',
+    path: ['linhas'],
+  })
+  .refine((v) => centavos(v.desconto) <= v.linhas.reduce((s, l) => s + (l.tipo === 'item' ? l.quantidade : 1) * centavos(l.preco), 0), {
+    message: 'O desconto precisa ficar entre zero e o subtotal.',
+    path: ['desconto'],
+  })
