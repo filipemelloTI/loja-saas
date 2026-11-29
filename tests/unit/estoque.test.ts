@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { parado, repor, totalEntrada } from '@/lib/estoque'
-import { registrarEntradaCom, registrarSaidaCom, salvarItemCom, SO_DONO_ESTOQUE } from '@/lib/estoque-acoes'
+import { abrirOSAparelhoCom, registrarEntradaCom,registrarSaidaCom, salvarItemCom, SO_DONO_ESTOQUE } from '@/lib/estoque-acoes'
 import type { Dependencias } from '@/lib/os'
 import type { Perfil } from '@/lib/tipos'
 
@@ -85,6 +85,14 @@ describe('entrada de estoque', () => {
   it('erro do banco (saldo) chega em português', async () => {
     const { d } = falso('dono', { error: { code: 'P0001', message: 'Só há 4 em estoque.' } })
     expect(await registrarSaidaCom(d, { itemId: 'I1' }, { motivo: 'perda', quantidade: 5 })).toEqual({ ok: false, erro: 'Só há 4 em estoque.' })
+  })
+
+  it('OS de conserto do aparelho: qualquer perfil, defeito obrigatório', async () => {
+    const { d, supabase } = falso('tecnico')
+    expect(await abrirOSAparelhoCom(d, 'A1', '  ')).toEqual({ ok: false, erro: 'Descreva o que precisa ser feito no aparelho.' })
+    supabase.rpc.mockResolvedValueOnce({ data: 'OS9', error: null } as never)
+    expect(await abrirOSAparelhoCom(d, 'A1', ' Trocar tela ')).toEqual({ ok: true, id: 'OS9' })
+    expect(supabase.rpc).toHaveBeenCalledWith('abrir_os_aparelho', { aparelho: 'A1', defeito: 'Trocar tela' })
   })
 
   it('saída de aparelho não manda quantidade', async () => {

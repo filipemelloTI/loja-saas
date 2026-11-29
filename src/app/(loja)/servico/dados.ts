@@ -1,4 +1,5 @@
 import 'server-only'
+import { itensParaOSCom, type ItemParaOS } from '@/lib/estoque'
 import { carregarOSCom, listarOSCom, type OSCompleta, type ResumoOS } from '@/lib/os'
 import { carregarOrcamentoCom, type DadosOrcamento } from '@/lib/orcamento-acoes'
 import { carregarPecasCom, type DadosPecas } from '@/lib/pecas-acoes'
@@ -227,4 +228,10 @@ export async function nomeDoTecnicoDaOS(tecnicoId: string | null): Promise<strin
   const { supabase } = await base()
   const { data } = await supabase.from('membros').select('nome').eq('id', tecnicoId).maybeSingle()
   return (data?.nome as string | undefined) || 'Técnico (inativo)'
+}
+
+/** Itens do estoque que a OS pode usar (sem custo). Só chamado quando a loja tem o módulo Estoque. */
+export async function carregarItensEstoque(): Promise<ItemParaOS[]> {
+  const { supabase } = await base()
+  return itensParaOSCom(supabase)
 }

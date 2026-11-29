@@ -54,8 +54,35 @@ describe('lançar peça', () => {
       descricao: 'Tela iPhone 11',
       quantidade: 1,
       preco_unitario: 350,
+      item_id: null,
     })
     expect(cadeias(supabase, 'os_pecas_custo')).toHaveLength(0)
+  })
+
+  it('peça do estoque grava o item (a baixa é na entrega)', async () => {
+    const supabase = clienteFalso({ ordens_servico: [{ data: { status: 'em_servico' }, error: null }] })
+    const item = '3f2b8c1e-5a4d-4e6f-9b7a-1c2d3e4f5a6b'
+    expect(await adicionarPecaCom(deps({ supabase }), 'OS1', { ...peca, itemId: item })).toEqual({ ok: true })
+    expect(cadeias(supabase, 'os_pecas')[0].insert).toHaveBeenCalledWith(expect.objectContaining({ item_id: item }))
+    expect(await adicionarPecaCom(deps(), 'OS1', { ...peca, itemId: 'nao-e-uuid' })).toEqual({ ok: false, erro: 'Item inválido' })
+  })
+
+  it('para o Dono, peça do estoque sem custo não conta como pendente', async () => {
+    const supabase = clienteFalso({
+      os_pecas: [
+        {
+          data: [
+            { id: 'P1', descricao: 'Tela', quantidade: 1, preco_unitario: 300, item_id: 'I1' },
+            { id: 'P2', descricao: 'Cola', quantidade: 1, preco_unitario: 10, item_id: null },
+          ],
+          error: null,
+        },
+      ],
+      os_pecas_custo: [{ data: [], error: null }],
+    })
+    const r = await carregarPecasCom(supabase as unknown as SupabaseClient, 'OS1', 'dono')
+    expect(r.semCusto).toBe(1)
+    expect(r.pecas[0].itemId).toBe('I1')
   })
 
   it('OS encerrada não recebe peça', async () => {

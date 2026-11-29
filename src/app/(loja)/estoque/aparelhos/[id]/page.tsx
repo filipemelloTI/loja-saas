@@ -1,5 +1,8 @@
 import type { Metadata } from 'next'
+import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { ehTerminal, ROTULO_STATUS, type StatusOS } from '@/lib/os-status'
+import { AbrirConserto } from '../../_componentes/conserto'
 import { Cartao } from '@/components/ui/Cartao'
 import { Selo } from '@/components/ui/Selo'
 import { formatarReais } from '@/lib/dinheiro'
@@ -25,7 +28,7 @@ export default function PaginaAparelho({ params }: Props) {
 
 async function Conteudo({ params }: Pick<Props, 'params'>) {
   const { id } = await params
-  const { aparelho, movimentos, perfil, podeGravar } = await carregarAparelho(id)
+  const { aparelho, movimentos, consertos, perfil, podeGravar, podeAbrirOS } = await carregarAparelho(id)
   if (!aparelho) notFound()
   const dono = perfil === 'dono'
   const ativo = emEstoque(aparelho)
@@ -61,6 +64,30 @@ async function Conteudo({ params }: Pick<Props, 'params'>) {
           ))}
         </dl>
       </Cartao>
+
+      {(consertos.length > 0 || (podeAbrirOS && ativo)) && (
+        <Cartao titulo="Conserto" etiqueta="OS internas do aparelho">
+          <div className="flex flex-col gap-4">
+            {consertos.length > 0 && (
+              <ul className="flex flex-col gap-2">
+                {consertos.map((c) => {
+                  const st = ROTULO_STATUS[c.status as StatusOS]
+                  return (
+                    <li key={c.id} className="flex flex-wrap items-center gap-3">
+                      <Link href={`/servico/${c.id}`} className="font-semibold text-marca hover:underline">
+                        OS <span className="numeros">Nº {c.numero}</span>
+                      </Link>
+                      {st && <Selo tom={st.tom}>{st.rotulo}</Selo>}
+                      <span className="numeros text-sm text-tinta-suave">{formatarData(c.criadoEm)}</span>
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+            {podeAbrirOS && ativo && !consertos.some((c) => !ehTerminal(c.status as StatusOS)) && <AbrirConserto aparelhoId={aparelho.id} />}
+          </div>
+        </Cartao>
+      )}
 
       {podeGravar && ativo && (
         <Cartao titulo="Editar" etiqueta="Dados e situação">

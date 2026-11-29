@@ -134,6 +134,8 @@ export const esquemaPeca = z.object({
   descricao: z.string().trim().min(1, 'Descreva a peça').max(120, 'Máximo de 120 caracteres'),
   quantidade: z.number({ message: 'Informe a quantidade' }).int('Use um número inteiro').min(1, 'Mínimo 1').max(999, 'Máximo 999'),
   precoUnitario: dinheiro,
+  /** Item do estoque de onde a peça sai (baixa na entrega). */
+  itemId: z.string().uuid('Item inválido').optional(),
 })
 
 export const esquemaCustoPeca = z.object({ custoUnitario: dinheiro })

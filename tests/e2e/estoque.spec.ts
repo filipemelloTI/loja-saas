@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { ADMIN_EMAIL, ADMIN_SENHA, PLANO_E2E } from './global-setup'
+import { ROTULO_STATUS } from '../../src/lib/os-status'
 
 /**
  * Estoque Fase A ponta a ponta, contra o Supabase local + `next dev`, sem stub:
@@ -105,6 +106,43 @@ test('estoque ponta a ponta: compra, custo médio, saída e técnico sem custo',
     await expect(page.getByRole('row', { name: /Perda ou defeito/ })).toContainText('−1')
   })
 
+  await test.step('Fase B: conserto do aparelho com peça do estoque soma o custo e baixa o saldo', async () => {
+    await page.goto('/estoque?aba=aparelhos')
+    await page.getByRole('row', { name: /iPhone 13/ }).getByRole('link', { name: /iPhone 13/ }).click()
+    await expect(page).toHaveURL(/\/estoque\/aparelhos\/[0-9a-f-]{36}$/)
+    const urlAparelho = page.url()
+    await hidratar(page)
+    await page.getByLabel(/^O que precisa ser feito/).fill('Trocar a tela antes de vender')
+    await page.getByRole('button', { name: 'Abrir OS de conserto' }).click()
+    await expect(page).toHaveURL(/\/servico\/[0-9a-f-]{36}$/)
+    await expect(page.getByRole('link', { name: /aparelho do estoque/ })).toBeVisible()
+
+    await hidratar(page)
+    await page.getByLabel('Peça do estoque').selectOption({ label: `${nomePeca} (2 em estoque)` })
+    await page.getByLabel('Preço cobrado (R$)').fill('0')
+    await page.getByRole('button', { name: 'Lançar peça' }).click()
+    await expect(page.getByText('Peça lançada. Ela sai do estoque na entrega.')).toBeVisible()
+    await expect(page.getByRole('listitem').filter({ hasText: nomePeca }).getByText('Do estoque', { exact: true })).toBeVisible()
+    await expect(page.getByText('Custo: o custo médio do estoque, na entrega.')).toBeVisible()
+
+    for (const para of [ROTULO_STATUS.em_analise, ROTULO_STATUS.aprovado, ROTULO_STATUS.em_servico, ROTULO_STATUS.pronto]) {
+      await page.getByRole('button', { name: para.rotulo, exact: true }).click()
+      await expect(page.getByRole('heading', { level: 1 }).locator('..')).toContainText(para.rotulo)
+    }
+    await page.reload()
+    await hidratar(page)
+    await page.getByRole('button', { name: 'Entregar aparelho' }).click()
+    await page.getByRole('button', { name: 'Confirmar entrega' }).click()
+    await expect(page.getByRole('heading', { level: 1 }).locator('..')).toContainText(ROTULO_STATUS.entregue.rotulo)
+
+    await page.goto(urlItem)
+    await expect(page.getByText(/Em estoque:\s*1/)).toBeVisible()
+    await expect(page.getByRole('row', { name: /Usada em OS/ })).toContainText('−1')
+    await page.goto(urlAparelho)
+    // 2.000 do aparelho + 50 da tela usada no conserto.
+    await expect(page.getByText(/R\$\s2\.050,00/)).toBeVisible()
+  })
+
   await test.step('técnico consulta o estoque sem custo e sem gravar', async () => {
     await page.goto('/configuracoes/usuarios')
     await hidratar(page)
@@ -116,7 +154,7 @@ test('estoque ponta a ponta: compra, custo médio, saída e técnico sem custo',
     await definirSenhaPeloLink(page, link, SENHA)
 
     await page.goto('/estoque')
-    await expect(page.getByRole('row', { name: new RegExp(nomePeca) })).toContainText('2')
+    await expect(page.getByRole('row', { name: new RegExp(nomePeca) }).getByText('1', { exact: true }).first()).toBeVisible()
     await expect(page.getByText('Custo médio')).toHaveCount(0)
     await expect(page.getByText(/R\$\s50,00/)).toHaveCount(0)
     await expect(page.getByRole('link', { name: 'Registrar entrada' })).toHaveCount(0)

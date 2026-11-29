@@ -3,7 +3,8 @@
 import { useState, useTransition, type FormEvent } from 'react'
 import { Retorno } from '@/components/ui/Avisos'
 import { Botao } from '@/components/ui/Botao'
-import { Campo } from '@/components/ui/Campo'
+import { Campo, Rotulo } from '@/components/ui/Campo'
+import type { ItemParaOS } from '@/lib/estoque'
 import { Selo } from '@/components/ui/Selo'
 import { formatarReais, lerReais } from '@/lib/dinheiro'
 import type { DadosPecas, Peca } from '@/lib/pecas-acoes'
@@ -20,9 +21,12 @@ export function PecasDaOS({
   podeVerCusto,
   travadas,
   bloqueado,
+  estoque,
 }: {
   osId: string
   dados: DadosPecas
+  /** Itens do estoque para escolher; `null` quando a loja não tem o módulo Estoque. */
+  estoque: ItemParaOS[] | null
   /** Só o Dono, fora do modo suporte. */
   podeVerCusto: boolean
   /** Orçamento enviado ou aprovado: peça só muda com nova versão. */
@@ -37,8 +41,19 @@ export function PecasDaOS({
   const [descricao, setDescricao] = useState('')
   const [quantidade, setQuantidade] = useState('1')
   const [preco, setPreco] = useState('')
+  const [origem, setOrigem] = useState<'estoque' | 'mao'>(estoque?.length ? 'estoque' : 'mao')
+  const [itemId, setItemId] = useState('')
 
   const mexer = !bloqueado && !travadas
+  const doEstoque = origem === 'estoque' && !!estoque
+  const item = doEstoque ? estoque.find((i) => i.id === itemId) : undefined
+  const falta = item && Number(quantidade) > item.quantidade
+
+  function escolherItem(id: string) {
+    setItemId(id)
+    const escolhido = estoque?.find((i) => i.id === id)
+    if (escolhido?.precoVenda != null && !preco) setPreco(escolhido.precoVenda.toFixed(2).replace('.', ','))
+  }
 
   function executar(chave: string, chamada: () => Promise<Resultado>, sucesso: string, aoTerminar?: () => void) {
     setMsg(null)
@@ -59,12 +74,24 @@ export function PecasDaOS({
     e.preventDefault()
     const precoLido = lerReais(preco)
     if (Number.isNaN(precoLido)) return setMsg({ ok: false, texto: 'Informe o preço cobrado, por exemplo 350,00.' })
+    if (doEstoque && !item) return setMsg({ ok: false, texto: 'Escolha a peça do estoque.' })
     executar(
       'nova',
-      () => adicionarPeca(osId, { descricao, quantidade: Number(quantidade), precoUnitario: precoLido }),
-      podeVerCusto ? 'Peça lançada. Preencha o custo dela quando souber.' : 'Peça lançada. O Dono preenche o custo.',
+      () =>
+        adicionarPeca(osId, {
+          descricao: item ? item.nome : descricao,
+          quantidade: Number(quantidade),
+          precoUnitario: precoLido,
+          itemId: item?.id,
+        }),
+      item
+        ? 'Peça lançada. Ela sai do estoque na entrega.'
+        : podeVerCusto
+          ? 'Peça lançada. Preencha o custo dela quando souber.'
+          : 'Peça lançada. O Dono preenche o custo.',
       () => {
         setDescricao('')
+        setItemId('')
         setQuantidade('1')
         setPreco('')
       },
@@ -85,7 +112,10 @@ export function PecasDaOS({
             <li key={p.id} className="flex flex-col gap-2 py-3">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <div className="flex min-w-0 flex-1 flex-col">
-                  <span className="break-words text-tinta">{p.descricao}</span>
+                  <span className="flex flex-wrap items-center gap-2 break-words text-tinta">
+                    {p.descricao}
+                    {p.itemId && <Selo tom="info">Do estoque</Selo>}
+                  </span>
                   <span className="numeros text-sm text-tinta-suave">
                     {p.quantidade} × {formatarReais(p.precoUnitario)}
                   </span>
@@ -104,7 +134,18 @@ export function PecasDaOS({
                   </Botao>
                 )}
               </div>
-              {podeVerCusto && (
+              {podeVerCusto && p.itemId && (
+                <p className="text-sm text-tinta-suave">
+                  {p.custoUnitario === null ? (
+                    'Custo: o custo médio do estoque, na entrega.'
+                  ) : (
+                    <>
+                      Custo do estoque: <span className="numeros text-tinta">{formatarReais(p.custoUnitario)}</span> por unidade
+                    </>
+                  )}
+                </p>
+              )}
+              {podeVerCusto && !p.itemId && (
                 <CustoDaPeca
                   key={`${p.id}-${p.custoUnitario ?? 'pendente'}`}
                   peca={p}
@@ -136,17 +177,57 @@ export function PecasDaOS({
       {mexer && (
         <form onSubmit={adicionar} className="flex flex-col gap-3 border-t border-linha pt-4">
           <p className="sobrancelha">Lançar peça</p>
-          <Campo
-            id="peca-descricao"
-            name="descricao"
-            rotulo="Peça"
-            required
-            maxLength={120}
-            autoComplete="off"
-            placeholder="Ex.: Tela iPhone 11"
-            value={descricao}
-            onChange={(e) => setDescricao(e.target.value)}
-          />
+          {estoque && (
+            <div role="radiogroup" aria-label="De onde vem a peça" className="flex flex-wrap gap-x-5 gap-y-1">
+              {(
+                [
+                  ['estoque', 'Do estoque'],
+                  ['mao', 'Digitar à mão'],
+                ] as const
+              ).map(([valor, rotulo]) => (
+                <label key={valor} className="flex min-h-11 items-center gap-2 text-tinta">
+                  <input
+                    type="radio"
+                    name="origem-peca"
+                    checked={origem === valor}
+                    onChange={() => setOrigem(valor)}
+                    className="size-5 accent-marca"
+                  />
+                  {rotulo}
+                </label>
+              ))}
+            </div>
+          )}
+          {doEstoque ? (
+            <div className="flex flex-col gap-1.5">
+              <Rotulo htmlFor="peca-item">Peça do estoque</Rotulo>
+              <select
+                id="peca-item"
+                value={itemId}
+                onChange={(e) => escolherItem(e.target.value)}
+                className="min-h-11 w-full rounded-lg border border-linha-forte bg-superficie px-3 text-base text-tinta"
+              >
+                <option value="">{estoque.length ? 'Escolha…' : 'Nenhum item no estoque'}</option>
+                {estoque.map((i) => (
+                  <option key={i.id} value={i.id}>
+                    {i.nome} ({i.quantidade} em estoque)
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : (
+            <Campo
+              id="peca-descricao"
+              name="descricao"
+              rotulo="Peça"
+              required
+              maxLength={120}
+              autoComplete="off"
+              placeholder="Ex.: Tela iPhone 11"
+              value={descricao}
+              onChange={(e) => setDescricao(e.target.value)}
+            />
+          )}
           <div className="grid grid-cols-[6rem_1fr] gap-3">
             <Campo
               id="peca-quantidade"
@@ -172,6 +253,11 @@ export function PecasDaOS({
               onChange={(e) => setPreco(e.target.value)}
             />
           </div>
+          {falta && (
+            <p className="text-sm text-sobre-sinal-suave">
+              Há só {item.quantidade} em estoque. Dê entrada antes da entrega, ou a entrega vai pedir.
+            </p>
+          )}
           <Botao
             type="submit"
             variante="secundario"
