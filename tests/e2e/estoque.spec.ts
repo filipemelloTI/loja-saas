@@ -106,6 +106,19 @@ test('estoque ponta a ponta: compra, custo médio, saída e técnico sem custo',
     await expect(page.getByRole('row', { name: /Perda ou defeito/ })).toContainText('−1')
   })
 
+  await test.step('aviso na tela inicial quando o item chega ao mínimo', async () => {
+    await page.goto('/')
+    await expect(page.getByText('Nada pendente agora.', { exact: false })).toBeVisible()
+    await page.goto(urlItem)
+    await hidratar(page)
+    await page.getByLabel(/^Estoque mínimo/).fill('2')
+    await page.getByRole('button', { name: 'Salvar alterações' }).click()
+    await expect(page.getByText('Alterações salvas.')).toBeVisible()
+    await page.goto('/')
+    const aviso = page.getByRole('list', { name: 'Avisos de hoje' }).getByRole('link', { name: /1 item chegou ao estoque mínimo/ })
+    await expect(aviso).toHaveAttribute('href', '/estoque')
+  })
+
   await test.step('Fase B: conserto do aparelho com peça do estoque soma o custo e baixa o saldo', async () => {
     await page.goto('/estoque?aba=aparelhos')
     await page.getByRole('row', { name: /iPhone 13/ }).getByRole('link', { name: /iPhone 13/ }).click()
