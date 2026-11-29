@@ -187,6 +187,17 @@ Tudo que mordeu durante a montagem. Formato do projeto: **sintoma → causa → 
 | `getByRole('region', { name: 'Quanto sobrou' })` não acha o bloco | O `Cartao` é uma `<section>` **sem nome acessível**, então não vira "region" | Localizar pela seção que contém o título: `page.locator('section').filter({ has: page.getByRole('heading', { name: '…' }) })` |
 | Teste de banco (pgTAP) que passava começa a falhar depois de rodar o e2e ou de testar na mão | O teste **conta linhas do banco inteiro** (`count(*)` fora da sessão de um usuário) e pega dados reais deixados pelo e2e | Todo `count`/`update` feito como servidor no teste filtra pela loja ou OS **criada no próprio teste** |
 
+### Estoque — Fase A (cadastro, entradas, saídas)
+
+| Sintoma | Causa | Solução |
+|---|---|---|
+| Menu não mostra "Estoque" ou `/estoque` volta para o início | A loja não tem o módulo `estoque` (o plano ou a loja foram criados sem ele) | No painel da plataforma, ligar Estoque no plano e na loja. Em teste local: `update lojas set modulos = array_append(modulos, 'estoque') where ...` |
+| "Só o Dono registra entrada e saída de estoque." para técnico/atendente | Regra desta fase: entrada e saída mexem em custo | Esperado. Venda e peça da OS (fases seguintes) darão baixa pelos outros perfis |
+| Alterar a quantidade direto na tabela dá erro "A quantidade muda só por entrada ou saída de estoque." | Trava de propósito: saldo e histórico nunca divergem | Corrigir contagem com "Registrar entrada → Inventário" (sobra) ou saída "Ajuste" (falta) |
+| "Já existe um aparelho com o IMEI … no estoque." | O mesmo IMEI já está em estoque (disponível, reservado ou em preparação) | Conferir o aparelho existente; depois de vendido ou baixado, o IMEI pode entrar de novo |
+| Item novo com nome parecido "não aparece" e o saldo somou em outro | Nomes são comparados sem diferença de maiúsculas e espaços nas pontas: "Tela X" e " tela x " são o mesmo item | Esperado; para itens diferentes, use nomes diferentes (ex.: incluir modelo) |
+| E2E do Serviço falha às vezes na entrega ("Pronto" em vez de "Entregue") ao rodar os 3 testes juntos | `next dev` lento compilando rotas na primeira visita; a ação de entrega passa dos 20 s de espera | Rodar de novo, ou o arquivo sozinho; com o servidor já aquecido passa |
+
 ### Fase D do Serviço (documentos, fotos, assinatura)
 
 | Sintoma | Causa | Solução |
