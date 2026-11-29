@@ -177,6 +177,7 @@ test('loja de demonstração e fotos das telas', async ({ page }) => {
     expect(await entrar(page, EMAIL, SENHA)).toBe(true)
   }
   mkdirSync(FOTOS, { recursive: true })
+  if (process.env.DEMO_TEMA === 'dark') await page.emulateMedia({ colorScheme: 'dark' })
   for (const largura of [1280, 400]) {
     await page.setViewportSize({ width: largura, height: largura > 500 ? 860 : 860 })
     for (const [nome, rota] of TELAS) {

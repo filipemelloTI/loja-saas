@@ -18,7 +18,7 @@ const VALORES: Record<TomIndicador, string> = {
 }
 
 type Props = {
-  /** O que o número é. Vai em mono caixa-alta, acima do valor. */
+  /** O que o número é. Vai como `.sobrancelha`, acima do valor. */
   rotulo: string
   /** O número em si. Já formatado (ex.: "R$ 1.240,00", "12"). */
   valor: ReactNode

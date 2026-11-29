@@ -123,7 +123,7 @@ function Vitrine({ d, luz }: { d: DadosInicio; luz: string }) {
               nomeLoja={d.nomeLoja}
             />
             <p className="text-xl font-extrabold tracking-tight">{d.destaque.modelo}</p>
-            <p className="text-center text-sm text-sobre-vitrine-suave">
+            <p className="text-center text-sm text-balance text-sobre-vitrine-suave">
               {d.destaque.vendidos ? (
                 <>
                   <strong className="text-sobre-vitrine">
@@ -188,7 +188,7 @@ function Acabando({ d }: { d: DadosInicio }) {
                   </span>
                   <span className="font-semibold leading-snug text-pretty">{i.nome}</span>
                   <span className="numeros text-sm text-tinta-suave">
-                    {i.quantidade} de {i.estoqueMinimo} (mínimo)
+                    {i.quantidade} em estoque · mínimo {i.estoqueMinimo}
                   </span>
                 </Link>
               </li>

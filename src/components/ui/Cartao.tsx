@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 
 type Props = {
   titulo?: string
-  /** Rótulo curto acima do título, em mono caixa-alta (ex.: "Hoje", "Resumo"). */
+  /** Rótulo curto acima do título (`.sobrancelha`, ex.: "Hoje", "Resumo"). */
   etiqueta?: string
   /** Ações à direita do título (ex.: botão "Novo"). */
   acoes?: ReactNode

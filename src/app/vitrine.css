@@ -75,6 +75,7 @@
   isolation: isolate;
   overflow: hidden;
   border-radius: 20px;
+  border: 1px solid rgb(255 255 255 / 0.06);
   color: var(--sobre-vitrine);
   background: linear-gradient(180deg, var(--vitrine-2) 0%, var(--vitrine) 72%, #0b0d10 100%);
 }
@@ -97,6 +98,8 @@
   overflow-x: auto;
   scroll-snap-type: x mandatory;
   padding-bottom: 4px;
+  /* Esmaece a borda direita: dá a pista de que há mais modelos ao rolar de lado. */
+  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
   scrollbar-color: rgb(255 255 255 / 0.25) transparent;
 }
 .nicho { position: relative; scroll-snap-align: start; animation: acender 0.7s ease-out both; }
