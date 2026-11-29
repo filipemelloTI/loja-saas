@@ -1,6 +1,8 @@
 'use server'
 
 import { refresh } from 'next/cache'
+import { destinoNaColuna, motivoBloqueio, type ChaveColuna } from '@/lib/bancada'
+
 import { abrirOSCom, mudarStatusCom, salvarLaudoCom, type DadosNovaOS, type Dependencias } from '@/lib/os'
 import {
   adicionarItemCom,
@@ -32,6 +34,8 @@ import type { Perfil } from '@/lib/tipos'
  * seguem esse `redirect` com 303 — a gravação nunca acontece). O admin em suporte não é membro,
  * então nunca passa; loja suspensa também não (a RLS esconde o membro).
  */
+const COLUNAS_BANCADA: Record<ChaveColuna, true> = { chegou: true, cliente: true, peca: true, bancada: true, pronto: true }
+
 async function dependencias(): Promise<Dependencias> {
   await exigirArea('servico')
   const supabase = await criarClienteServidor()
@@ -59,6 +63,30 @@ export async function abrirOS(dados: DadosNovaOS) {
 
 export async function mudarStatusOS(osId: string, para: StatusOS, observacao?: string) {
   const r = await mudarStatusCom(await dependencias(), osId, para, observacao)
+  if (r.ok) refresh()
+  return r
+}
+
+/**
+ * Arrastar na bancada: a coluna vira a etapa que o botão da OS permitiria (mesma regra da tela),
+ * conferida de novo aqui com a etapa atual do banco. Nunca pula orçamento nem entrega.
+ */
+export async function moverNaBancada(osId: string, coluna: ChaveColuna) {
+  if (!osId || !Object.hasOwn(COLUNAS_BANCADA, coluna)) return { ok: false as const, erro: 'Dados inválidos' }
+  const deps = await dependencias()
+  const membro = await deps.membroDaSessao()
+  if (!membro) return { ok: false as const, erro: 'Acesso negado' }
+  const { data } = await deps.supabase
+    .from('ordens_servico')
+    .select('status, interna, garantia_de')
+    .eq('id', osId)
+    .eq('loja_id', membro.lojaId)
+    .maybeSingle()
+  if (!data) return { ok: false as const, erro: 'OS não encontrada' }
+  const os = { status: data.status as StatusOS, interna: data.interna as boolean, deGarantia: !!data.garantia_de }
+  const para = destinoNaColuna(os, coluna, membro.perfil)
+  if (!para) return { ok: false as const, erro: motivoBloqueio(os, coluna) }
+  const r = await mudarStatusCom(deps, osId, para)
   if (r.ok) refresh()
   return r
 }
