@@ -25,7 +25,7 @@ insert into membros (loja_id, user_id, nome, perfil) values
   ((select id from ids where chave = 'loja_a'), (select id from ids where chave = 'atend_a'), 'Atend A', 'atendente'),
   ((select id from ids where chave = 'loja_b'), (select id from ids where chave = 'dono_b'),  'Dono B',  'dono');
 insert into fornecedores (loja_id, nome) values ((select id from ids where chave = 'loja_a'), 'TM');
-insert into ids select 'tm', id from fornecedores where nome = 'TM';
+insert into ids select 'tm', id from fornecedores where nome = 'TM' and loja_id = (select id from ids where chave = 'loja_a');
 
 create temp table j (k text primary key, v jsonb) on commit drop;
 grant select on j to authenticated;

@@ -187,6 +187,17 @@ Tudo que mordeu durante a montagem. Formato do projeto: **sintoma → causa → 
 | `getByRole('region', { name: 'Quanto sobrou' })` não acha o bloco | O `Cartao` é uma `<section>` **sem nome acessível**, então não vira "region" | Localizar pela seção que contém o título: `page.locator('section').filter({ has: page.getByRole('heading', { name: '…' }) })` |
 | Teste de banco (pgTAP) que passava começa a falhar depois de rodar o e2e ou de testar na mão | O teste **conta linhas do banco inteiro** (`count(*)` fora da sessão de um usuário) e pega dados reais deixados pelo e2e | Todo `count`/`update` feito como servidor no teste filtra pela loja ou OS **criada no próprio teste** |
 
+### Fornecedores — Fase A (listas coladas, DePara, matriz)
+
+| Sintoma | Causa | Solução |
+|---|---|---|
+| O mesmo iPhone aparece em dois grupos na matriz | Cada fornecedor escreve o modelo de um jeito ("15 PRO 128GB", "IPHONE 15 PRO 128GB LL/A") | Em DePara, dar o mesmo nome padronizado aos dois textos; a matriz junta na hora, sem colar de novo |
+| Um trecho da lista não virou preço | O parser só reconhece preço com 💰 ou R$; número solto ("1.234") vira "trecho não lido" | Ver em Listas e erros (texto original guardado). Se for formato novo frequente, registrar exemplo para ajustar o parser |
+| Linha com cor vazia | O fornecedor não informou cor naquele bloco | Esperado: cor nunca é adivinhada. Confira na lista original |
+| Região vazia | Nem o bloco nem o cabeçalho da seção dizem a região | Esperado (não se adivinha). Região de cabeçalho como "*ESIM AMERICANO*" vale para os blocos seguintes |
+| Fornecedor some do "Colar lista" | Fornecedor marcado como inativo | Reativar em Fornecedores → Cadastro |
+| Teste pgTAP falha com "duplicate key" em `ids` depois do e2e | O teste procurou um registro pelo nome no banco inteiro (o e2e cria outro com o mesmo nome em outra loja) | Toda busca do teste filtra pela loja criada no próprio teste |
+
 ### Vendas — Fase B (troca e cancelamento)
 
 | Sintoma | Causa | Solução |

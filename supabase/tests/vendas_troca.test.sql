@@ -20,15 +20,15 @@ insert into membros (loja_id, user_id, nome, perfil) values
   ((select id from ids where chave = 'loja_a'), (select id from ids where chave = 'dono_a'),  'Dono A',  'dono'),
   ((select id from ids where chave = 'loja_a'), (select id from ids where chave = 'atend_a'), 'Atend A', 'atendente');
 insert into clientes (loja_id, nome, telefone) values ((select id from ids where chave = 'loja_a'), 'Cliente Troca', '13999990001');
-insert into ids select 'cliente', id from clientes where nome = 'Cliente Troca';
+insert into ids select 'cliente', id from clientes where nome = 'Cliente Troca' and loja_id = (select id from ids where chave = 'loja_a');
 
 select testes.entrar_como((select id from ids where chave = 'dono_a'));
 select registrar_entrada('inventario', null, null, null, null,
   '[{"tipo":"item","nome":"Película","tipo_item":"acessorio","quantidade":4,"custo":5},
     {"tipo":"aparelho","marca":"Apple","modelo":"iPhone 13","condicao":"seminovo","imei":"353333333333333","custo":2500}]');
 select testes.sair();
-insert into ids select 'pel', id from estoque_itens where nome = 'Película';
-insert into ids select 'ap', id from aparelhos where imei = '353333333333333';
+insert into ids select 'pel', id from estoque_itens where nome = 'Película' and loja_id = (select id from ids where chave = 'loja_a');
+insert into ids select 'ap', id from aparelhos where imei = '353333333333333' and loja_id = (select id from ids where chave = 'loja_a');
 
 create temp table j (k text primary key, v jsonb) on commit drop;
 grant select on j to authenticated;
