@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gestow — Vitrine com destaque</title>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#2a2f2e;padding:24px 0;font-family:'Schibsted Grotesk',system-ui,sans-serif}
+.tela{width:1280px;height:860px;margin:0 auto;display:flex;overflow:hidden;border-radius:10px;background:#f4f5f7;color:#15181c}
+.trilho{width:220px;flex-shrink:0;padding:22px 14px;display:flex;flex-direction:column;gap:4px;font-size:15px;background:#fff;border-right:1px solid #e1e4e8;color:#4a525c}
+.trilho b{font-size:19px;padding:0 10px 18px;color:#15181c;font-weight:800}
+.trilho span{padding:9px 10px;border-radius:8px}
+.trilho .ativo{background:#15181c;color:#fff}
+.conteudo{flex:1;padding:24px 30px;display:flex;flex-direction:column;gap:18px;min-width:0}
+.topo{display:grid;grid-template-columns:1fr auto auto auto;gap:40px;align-items:end}
+h1{font-size:34px;font-weight:800;letter-spacing:-.02em}
+.sub{color:#4a525c;font-size:16px;margin-top:4px}
+.k b{display:flex;font-size:42px;font-weight:800;letter-spacing:-.03em;line-height:1}
+.k b .rolo{font-size:inherit;color:inherit}
+.k span{font-size:14px;color:#4a525c}
+/* contador mecânico: cada dígito rola até o lugar uma vez */
+.rolo{display:inline-block;height:1em;overflow:hidden;line-height:1}
+.rolo i{display:block;font-style:normal;animation:rolar 1.1s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--d,0s)}
+@keyframes rolar{from{transform:translateY(calc(var(--n) * 1em))}to{transform:translateY(0)}}
+
+/* ---------- vitrine ---------- */
+.vitrine{--luz:255,240,214;position:relative;border-radius:20px;color:#eef1f4;overflow:hidden;display:grid;grid-template-columns:330px 1fr;
+  background:linear-gradient(180deg,#1b1f25 0%,#111418 72%,#0c0e11 100%)}
+.vitrine.manha{--luz:226,240,255}.vitrine.fim{--luz:255,206,140}
+.vitrine::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.045) 44%,transparent 50%)}
+
+/* palco do destaque */
+.palco{position:relative;padding:20px 22px 18px;border-right:1px solid rgba(255,255,255,.07);display:flex;flex-direction:column;align-items:center}
+.palco::before{content:"";position:absolute;top:-40px;left:50%;width:380px;height:440px;transform:translateX(-50%);
+  background:radial-gradient(ellipse 30% 62% at 50% 0%,rgba(var(--luz),.30),rgba(var(--luz),.07) 55%,transparent 78%)}
+.palco .tit{align-self:stretch;display:flex;justify-content:space-between;align-items:baseline;position:relative}
+.palco h2{font-size:15px;font-weight:600;color:#c3cad3}
+.cena{position:relative;width:180px;height:300px;perspective:1100px;margin-top:4px}
+.giro{position:absolute;left:30px;top:22px;width:120px;height:246px;transform-style:preserve-3d;
+  animation:girar 16s linear infinite;transform:rotateX(-6deg) rotateY(-30deg)}
+.cena:hover .giro,.cena:focus-within .giro{animation-play-state:paused}
+@keyframes girar{from{transform:rotateX(-6deg) rotateY(0)}to{transform:rotateX(-6deg) rotateY(360deg)}}
+/* corpo: fatias arredondadas empilhadas dão a borda curva */
+.fatia{position:absolute;inset:0;border-radius:22px;background:var(--aro)}
+.frente,.costas{position:absolute;inset:0;border-radius:22px;backface-visibility:hidden}
+.frente{transform:translateZ(7px);background:#050607;box-shadow:inset 0 0 0 3px var(--aro);overflow:hidden}
+.frente .ilha{position:absolute;top:9px;left:50%;width:36px;height:10px;border-radius:6px;background:#000;transform:translateX(-50%)}
+.frente .hora{position:absolute;top:44px;width:100%;text-align:center;font-size:38px;font-weight:700;color:#fff;letter-spacing:-.02em}
+.frente .data{position:absolute;top:30px;width:100%;text-align:center;font-size:10px;color:#c9d0d8}
+.frente .loja{position:absolute;bottom:22px;width:100%;text-align:center;font-size:10.5px;font-weight:600;color:#fff;opacity:.85}
+.frente .fundo{position:absolute;inset:0;background:radial-gradient(circle at 30% 100%,color-mix(in srgb,var(--cor) 75%,#000) 0,transparent 60%),radial-gradient(circle at 90% 20%,color-mix(in srgb,var(--cor) 50%,#000) 0,transparent 55%)}
+.frente .brilho,.costas .brilho{position:absolute;inset:0;border-radius:inherit;background:linear-gradient(115deg,rgba(255,255,255,.22) 0%,rgba(255,255,255,0) 30%,rgba(255,255,255,0) 70%,rgba(255,255,255,.08) 100%)}
+.costas{transform:rotateY(180deg) translateZ(7px);background:linear-gradient(160deg,color-mix(in srgb,var(--cor) 88%,#fff),var(--cor) 45%,color-mix(in srgb,var(--cor) 80%,#000));box-shadow:inset 0 0 0 3px var(--aro)}
+.costas .cam{position:absolute;top:10px;left:10px;width:50px;height:50px;border-radius:14px;background:color-mix(in srgb,var(--cor) 85%,#fff);box-shadow:inset 0 0 0 1px rgba(255,255,255,.35),0 2px 4px rgba(0,0,0,.25)}
+.costas .cam i{position:absolute;width:19px;height:19px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#3a4a66 0 2px,#0b0d12 3px);box-shadow:0 0 0 2.5px color-mix(in srgb,var(--cor) 60%,#000)}
+.costas .cam i:nth-child(1){top:4px;left:4px}.costas .cam i:nth-child(2){bottom:4px;right:4px}
+.costas .cam b{position:absolute;top:6px;right:7px;width:7px;height:7px;border-radius:50%;background:#f3ead0}
+.costas .logo{position:absolute;top:110px;left:50%;width:22px;height:22px;transform:translateX(-50%);border-radius:50%;background:rgba(255,255,255,.18)}
+/* pedestal giratório */
+.pedestal{position:absolute;left:50%;bottom:6px;width:170px;height:34px;transform:translateX(-50%);border-radius:50%;
+  background:radial-gradient(ellipse at 50% 35%,rgba(var(--luz),.35),rgba(255,255,255,.04) 60%,transparent 72%);
+  box-shadow:0 0 0 1px rgba(255,255,255,.08) inset}
+.sombra{position:absolute;left:50%;bottom:16px;width:110px;height:14px;transform:translateX(-50%);border-radius:50%;background:rgba(0,0,0,.6);filter:blur(6px)}
+.dest{position:relative;text-align:center;margin-top:2px}
+.dest b{display:block;font-size:20px;font-weight:800;letter-spacing:-.01em}
+.dest p{font-size:14px;color:#b7c0ca;margin-top:2px}
+.dest p strong{color:#fff}
+.cores{display:flex;gap:8px;justify-content:center;margin-top:10px}
+.cores button{width:26px;height:26px;border-radius:50%;border:0;cursor:pointer;background:var(--c);box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+.cores button[aria-pressed=true]{box-shadow:0 0 0 2px #111418,0 0 0 4px #fff}
+
+/* prateleiras */
+.lado{padding:18px 22px 0;position:relative}
+.lado header{display:flex;justify-content:space-between;align-items:baseline}
+.lado h2{font-size:19px;font-weight:700}
+.lado header p{color:#a7b0bb;font-size:14px}
+.prateleira{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:4px}
+.nicho{position:relative;padding:30px 4px 0;display:flex;flex-direction:column;align-items:center}
+.nicho::before{content:"";position:absolute;top:-30px;left:50%;width:260px;height:270px;transform:translateX(-50%);
+  background:radial-gradient(ellipse 34% 55% at 50% 0%,rgba(var(--luz),.2),rgba(var(--luz),.05) 55%,transparent 75%);
+  animation:acender .7s ease-out both;animation-delay:var(--d)}
+.aparelhos{display:flex;gap:6px;align-items:flex-end;height:110px;position:relative;z-index:1}
+.cel{--c:#222;width:40px;height:80px;border-radius:10px;position:relative;transition:transform .2s;
+  background:linear-gradient(100deg,rgba(255,255,255,.28) 0%,rgba(255,255,255,0) 22%,rgba(0,0,0,0) 78%,rgba(0,0,0,.25) 100%),var(--c);
+  box-shadow:0 0 0 1px rgba(255,255,255,.10) inset,0 10px 18px rgba(0,0,0,.55);
+  -webkit-box-reflect:below 4px linear-gradient(transparent 62%,rgba(255,255,255,.16))}
+.cel:hover{transform:translateY(-6px)}
+.cel.alto{height:92px;width:44px}
+.cel .cam{position:absolute;top:6px;left:6px;width:17px;height:17px;border-radius:5px;background:rgba(0,0,0,.18);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+.cel .cam::before,.cel .cam::after{content:"";position:absolute;width:6px;height:6px;border-radius:50%;background:#0b0c0e;box-shadow:0 0 0 1.5px rgba(255,255,255,.25)}
+.cel .cam::before{top:2px;left:2px}.cel .cam::after{bottom:2px;right:2px}
+.cel.sam .cam{width:8px;height:24px;background:none;box-shadow:none}
+.cel.sam .cam::before{top:0;left:1px}.cel.sam .cam::after{top:9px;left:1px;bottom:auto}
+.cel.moto .cam{width:20px;height:13px}
+.cel.moto .cam::before{top:3px;left:3px}.cel.moto .cam::after{top:3px;right:3px;bottom:auto}
+.cel.parado{filter:saturate(.25) brightness(.7)}
+.cel.parado::after{content:"";position:absolute;inset:0;border-radius:inherit;opacity:.5;
+  background:radial-gradient(circle at 20% 30%,rgba(255,255,255,.25) 0 1px,transparent 1.5px) 0 0/7px 9px,radial-gradient(circle at 60% 70%,rgba(255,255,255,.2) 0 1px,transparent 1.5px) 0 0/11px 8px}
+.vidro{height:9px;margin:20px -4px 0;align-self:stretch;border-radius:2px;
+  background:linear-gradient(180deg,rgba(255,255,255,.35),rgba(255,255,255,.06) 40%,rgba(255,255,255,.02));box-shadow:0 1px 0 rgba(255,255,255,.25) inset}
+.etq{margin-top:10px;text-align:center;line-height:1.3;padding-bottom:16px}
+.etq b{display:block;font-size:15px}
+.etq span{font-size:13px;color:#a7b0bb}
+.etq .preco{font-weight:700;color:#fff}
+.etq .poeira,.etq .saindo{white-space:nowrap;display:inline-block;margin-top:6px;font-size:12.5px;font-weight:600;border-radius:99px;padding:2px 9px}
+.etq .poeira{color:#1d1200;background:#f2c14e}.etq .saindo{color:#06291f;background:#6fe0bd}
+
+.baixo{display:grid;grid-template-columns:1.2fr 1fr;gap:18px;flex:1;min-height:0}
+.cx{background:#fff;border:1px solid #e1e4e8;border-radius:14px;padding:14px 18px}
+.cx h2{font-size:18px;font-weight:700;margin-bottom:6px}
+.gancho{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:6px}
+.gancho>div{display:flex;flex-direction:column;gap:6px}
+.blister{display:flex;gap:3px;height:30px}
+.blister i{flex:1;border-radius:3px;background:#e7eaee}.blister i.tem{background:#15181c}
+.gancho b{font-size:15px}.gancho>div>span{font-size:13px;color:#4a525c}
+.item{display:flex;justify-content:space-between;align-items:center;padding:7px 0;font-size:16px;border-top:1px solid #eef0f2}
+.item:first-of-type{border-top:0}.item b{font-size:22px;font-weight:800}
+@keyframes acender{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.giro{animation:none}.nicho::before,.rolo i{animation:none}.cel{transition:none}}
+</style>
+</head>
+<body>
+<section class="tela" id="E">
+  <nav class="trilho"><b>Gestow</b><span class="ativo">Início</span><span>Serviços</span><span>Vendas</span><span>Estoque</span><span>Clientes</span><span>Financeiro</span><span>Fornecedores</span></nav>
+  <div class="conteudo">
+    <div class="topo">
+      <div><h1>Boa tarde, Rafael</h1><p class="sub">Sexta, 27 de novembro · novembro até hoje</p></div>
+      <div class="k"><b>R$&nbsp;<span class="rolo"><i style="--n:5">5</i></span><span class="rolo"><i style="--n:2;--d:.08s">2</i></span>.<span class="rolo"><i style="--n:4;--d:.16s">4</i></span><span class="rolo"><i style="--n:0;--d:.24s">0</i></span><span class="rolo"><i style="--n:0;--d:.32s">0</i></span></b><span>entrou no mês</span></div>
+      <div class="k"><b>R$ 18.240</b><span>sobrou, 35% do que entrou</span></div>
+      <div class="k"><b>58</b><span>vendas e 41 OS entregues</span></div>
+    </div>
+
+    <div class="vitrine" id="vitrine">
+      <div class="palco">
+        <div class="tit"><h2>Destaque de novembro</h2></div>
+        <div class="cena" tabindex="0" aria-label="iPhone 13 girando, na cor Azul">
+          <div class="pedestal"></div><div class="sombra"></div>
+          <div class="giro" id="giro" style="--cor:#3d6fb6;--aro:#5d7290">
+            <div class="fatia" style="transform:translateZ(-6px)"></div><div class="fatia" style="transform:translateZ(-4px)"></div>
+            <div class="fatia" style="transform:translateZ(-2px)"></div><div class="fatia" style="transform:translateZ(0)"></div>
+            <div class="fatia" style="transform:translateZ(2px)"></div><div class="fatia" style="transform:translateZ(4px)"></div>
+            <div class="fatia" style="transform:translateZ(6px)"></div>
+            <div class="frente"><div class="fundo"></div><div class="ilha"></div><p class="data">sexta-feira, 27 de novembro</p><p class="hora">15:42</p><p class="loja">Loja do Rafael</p><div class="brilho"></div></div>
+            <div class="costas"><div class="cam"><i></i><i></i><b></b></div><div class="logo"></div><div class="brilho"></div></div>
+          </div>
+        </div>
+        <div class="dest"><b>iPhone 13</b><p><strong>9 vendidos</strong> no mês · R$ 4.950 de lucro</p>
+          <div class="cores" role="group" aria-label="Cores em estoque">
+            <button style="--c:#1f2329" aria-label="Meia-noite" aria-pressed="false"></button>
+            <button style="--c:#ece6dc" aria-label="Estelar" aria-pressed="false"></button>
+            <button style="--c:#3d6fb6" aria-label="Azul" aria-pressed="true"></button>
+            <button style="--c:#e7c9c3" aria-label="Rosa" aria-pressed="false"></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="lado">
+        <header><h2>Sua vitrine</h2><p>17 aparelhos · R$ 38.900 em estoque</p></header>
+        <div class="prateleira">
+          <div class="nicho" style="--d:.1s">
+            <div class="aparelhos"><span class="cel" style="--c:#1f2329"><i class="cam"></i></span><span class="cel" style="--c:#f2f2ef"><i class="cam"></i></span><span class="cel parado" style="--c:#c6d9c3"><i class="cam"></i></span></div>
+            <div class="vidro"></div><p class="etq"><b>iPhone 12</b><span>64 GB · </span><span class="preco">R$ 2.300</span><br><span class="poeira">Verde: 33 dias parado</span></p>
+          </div>
+          <div class="nicho" style="--d:.2s">
+            <div class="aparelhos"><span class="cel" style="--c:#1f2329"><i class="cam"></i></span></div>
+            <div class="vidro"></div><p class="etq"><b>iPhone 11</b><span>64 GB · </span><span class="preco">R$ 1.650</span><br><span class="saindo">Último: vendeu 4</span></p>
+          </div>
+          <div class="nicho" style="--d:.3s">
+            <div class="aparelhos"><span class="cel alto sam" style="--c:#2b2d33"><i class="cam"></i></span><span class="cel alto sam" style="--c:#ece6dc"><i class="cam"></i></span><span class="cel alto sam" style="--c:#b9a6cf"><i class="cam"></i></span></div>
+            <div class="vidro"></div><p class="etq"><b>Galaxy S23</b><span>256 GB · </span><span class="preco">R$ 3.100</span><br><span class="saindo">Saindo bem</span></p>
+          </div>
+          <div class="nicho" style="--d:.4s">
+            <div class="aparelhos"><span class="cel moto parado" style="--c:#7a2f4d"><i class="cam"></i></span><span class="cel moto parado" style="--c:#2b3f5c"><i class="cam"></i></span></div>
+            <div class="vidro"></div><p class="etq"><b>Moto G84</b><span>256 GB · </span><span class="preco">R$ 1.300</span><br><span class="poeira">2 parados há 52 dias</span></p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="baixo">
+      <div class="cx"><h2>Acabando no gancho</h2>
+        <div class="gancho">
+          <div><div class="blister"><i class="tem"></i><i class="tem"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><b>Película 3D iPhone 13</b><span>2 de 10</span></div>
+          <div><div class="blister"><i class="tem"></i><i></i><i></i><i></i><i></i></div><b>Capinha anti-impacto A54</b><span>1 de 5</span></div>
+          <div><div class="blister"><i class="tem"></i><i></i><i></i></div><b>Bateria iPhone 11</b><span>1 de 3</span></div>
+        </div>
+      </div>
+      <div class="cx"><h2>Precisa de você</h2>
+        <div class="item"><span>Aparelhos prontos esperando o cliente</span><b>3</b></div>
+        <div class="item"><span>Orçamentos sem resposta</span><b>2</b></div>
+        <div class="item"><span>OS com peça sem custo</span><b style="color:#b4300f">1</b></div>
+      </div>
+    </div>
+  </div>
+</section>
+<script>
+  // trocar a cor do destaque
+  document.querySelectorAll('.cores button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.cores button').forEach(x => x.setAttribute('aria-pressed', x === b));
+    document.getElementById('giro').style.setProperty('--cor', getComputedStyle(b).getPropertyValue('--c'));
+  }));
+  // luz conforme a hora: manhã fria, tarde neutra, fim do dia âmbar
+  const h = new Date().getHours(), v = document.getElementById('vitrine');
+  const p = new URLSearchParams(location.search);
+  const luz = p.get('luz') || (h < 11 ? 'manha' : h >= 17 ? 'fim' : '');
+  if (luz) v.classList.add(luz);
+  // para a foto: congela o giro num ângulo
+  if (p.get('ang')) { const g = document.getElementById('giro'); g.style.animation = 'none'; g.style.transform = `rotateX(-6deg) rotateY(${p.get('ang')}deg)`; }
+</script>
+</body>
+</html>
