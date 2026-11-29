@@ -8,7 +8,7 @@ import { ADMIN_EMAIL, ADMIN_SENHA, PLANO_E2E } from '../e2e/global-setup'
  * Credenciais de teste, só do banco local: dono.demo@vitrine.test / demo-vitrine-123.
  * Rodar de novo reaproveita a loja; só tira as fotos. Pasta das fotos: DEMO_FOTOS (padrão test-results/fotos).
  */
-const EMAIL = 'dono.demo@vitrine.test'
+const EMAIL = process.env.DEMO_EMAIL ?? 'dono.demo@vitrine.test'
 const SENHA = 'demo-vitrine-123'
 const LOJA = 'Assistência Exemplo'
 const FOTOS = process.env.DEMO_FOTOS ?? 'test-results/fotos'
