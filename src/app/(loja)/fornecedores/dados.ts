@@ -8,12 +8,15 @@ import { criarClienteServidor } from '@/lib/supabase/servidor'
 /** Leituras das telas de Fornecedores (só o Dono tem a área; a RLS também só devolve para ele). */
 async function base() {
   const ctx = await exigirArea('fornecedores')
-  return { supabase: await criarClienteServidor(), podeGravar: perfilEfetivo(ctx) === 'dono' && !ctx.emSuporte }
+  const podeGravar = perfilEfetivo(ctx) === 'dono' && !ctx.emSuporte
+  // "Comprar deste fornecedor" só com o módulo Estoque ligado (spec 13.1).
+  const podeComprar = podeGravar && !!ctx.loja?.modulos.includes('estoque')
+  return { supabase: await criarClienteServidor(), podeGravar, podeComprar }
 }
 
 export async function carregarMatriz() {
-  const { supabase } = await base()
-  return carregarMatrizCom(supabase)
+  const { supabase, podeComprar } = await base()
+  return { ...(await carregarMatrizCom(supabase)), podeComprar }
 }
 
 export async function carregarParaNovaLista() {

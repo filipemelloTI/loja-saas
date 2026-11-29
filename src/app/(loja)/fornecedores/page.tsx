@@ -5,6 +5,7 @@ import { Cartao } from '@/components/ui/Cartao'
 import { Selo } from '@/components/ui/Selo'
 import { formatarReais } from '@/lib/dinheiro'
 import { formatarData } from '@/lib/formatar'
+import { linkCompra } from '@/lib/listas/comprar'
 import type { GrupoMatriz } from '@/lib/listas/matriz'
 import { CascaFornecedores } from './_componentes/casca'
 import { CAIXA } from './_componentes/comum'
@@ -33,7 +34,7 @@ async function Conteudo({ searchParams }: Props) {
   const fornecedor = um(busca.fornecedor)
   const condicao = um(busca.condicao)
   const categoria = um(busca.categoria) === 'todos' ? 'todos' : um(busca.categoria) === 'outro' ? 'outro' : 'iphone'
-  const { grupos, fornecedores, semDePara } = await carregarMatriz()
+  const { grupos, fornecedores, semDePara, podeComprar } = await carregarMatriz()
 
   const termo = q.toLowerCase()
   const filtrados: GrupoMatriz[] = grupos
@@ -155,7 +156,25 @@ async function Conteudo({ searchParams }: Props) {
                           )}
                         </td>
                         <td className="px-2 py-2">
-                          {l.situacao && <Selo tom={l.situacao === 'Melhor' ? 'info' : 'aviso'}>{l.situacao}</Selo>}
+                          <span className="inline-flex flex-wrap items-center gap-2">
+                            {l.situacao && <Selo tom={l.situacao === 'Melhor' ? 'info' : 'aviso'}>{l.situacao}</Selo>}
+                            {podeComprar && (
+                              <Link
+                                href={linkCompra({
+                                  fornecedorId: l.fornecedorId,
+                                  produto: g.produto,
+                                  cor: l.cor,
+                                  preco: l.preco,
+                                  condicao: l.condicao,
+                                  categoria: g.categoria,
+                                })}
+                                className="whitespace-nowrap text-sm font-semibold text-marca hover:underline"
+                                aria-label={`Comprar ${g.produto} ${l.cor} de ${l.fornecedor}`}
+                              >
+                                Comprar
+                              </Link>
+                            )}
+                          </span>
                         </td>
                       </tr>
                     ))}

@@ -8,6 +8,7 @@ import { Campo, Rotulo } from '@/components/ui/Campo'
 import { formatarReais, lerReais } from '@/lib/dinheiro'
 import { ROTULO_TIPO_ITEM, totalEntrada, type Fornecedor, type MotivoEntrada, type TipoItem } from '@/lib/estoque'
 import type { DadosEntrada } from '@/lib/estoque-acoes'
+import type { CompraInicial } from '@/lib/listas/comprar'
 import { registrarEntrada, salvarFornecedor } from '../acoes'
 import { CAIXA } from './comum'
 
@@ -67,29 +68,40 @@ const novaLinhaAparelho = (): LinhaAparelho => ({
 const hojeSP = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())
 const reais = (t: string) => (t.trim() === '' ? undefined : lerReais(t))
 
+/** Primeira linha quando a entrada vem de "Comprar deste fornecedor". */
+function linhaDaCompra(compra: CompraInicial): Linha {
+  const custo = compra.custo.toFixed(2).replace('.', ',')
+  if (compra.tipo === 'aparelho')
+    return { ...novaLinhaAparelho(), marca: compra.marca, modelo: compra.modelo, cor: compra.cor, condicao: compra.condicao, custo }
+  return { chave: proxima++, tipo: 'item', itemId: NOVO, nome: compra.nome, tipoItem: 'acessorio', quantidade: '1', custo }
+}
+
 export function FormularioEntrada({
   itens,
   fornecedores: iniciais,
   formas,
+  compra = null,
 }: {
   itens: ItemSimples[]
   fornecedores: Fornecedor[]
   formas: string[]
+  /** Vindo da matriz de fornecedores: compra já com fornecedor e a primeira linha preenchida. */
+  compra?: CompraInicial | null
 }) {
   const router = useRouter()
   const base = useId()
   const [msg, setMsg] = useState<Msg>(null)
   const [pendente, iniciar] = useTransition()
-  const [motivo, setMotivo] = useState<MotivoEntrada>(iniciais.length ? 'compra' : 'inventario')
+  const [motivo, setMotivo] = useState<MotivoEntrada>(compra || iniciais.length ? 'compra' : 'inventario')
   const [fornecedores, setFornecedores] = useState(iniciais)
-  const [fornecedorId, setFornecedorId] = useState('')
+  const [fornecedorId, setFornecedorId] = useState(compra?.fornecedorId ?? '')
   const [novoForn, setNovoForn] = useState<{ nome: string; telefone: string } | null>(null)
   const [data, setData] = useState(hojeSP)
   const [forma, setForma] = useState(formas[0] ?? '')
   const [observacao, setObservacao] = useState('')
-  const [linhas, setLinhas] = useState<Linha[]>(() => [novaLinhaItem(itens)])
+  const [linhas, setLinhas] = useState<Linha[]>(() => [compra ? linhaDaCompra(compra) : novaLinhaItem(itens)])
 
-  const compra = motivo === 'compra'
+  const ehCompra = motivo === 'compra'
   const total = totalEntrada(
     linhas.map((l) => ({ quantidade: l.tipo === 'item' ? Number(l.quantidade) || 0 : 1, custo: reais(l.custo) || 0 })),
   )
@@ -158,9 +170,9 @@ export function FormularioEntrada({
       try {
         const r = await registrarEntrada({
           motivo,
-          fornecedorId: compra ? fornecedorId : undefined,
-          data: compra ? data : undefined,
-          formaPagamento: compra ? forma : undefined,
+          fornecedorId: ehCompra ? fornecedorId : undefined,
+          data: ehCompra ? data : undefined,
+          formaPagamento: ehCompra ? forma : undefined,
           observacao,
           linhas: convertidas,
         })
@@ -194,7 +206,7 @@ export function FormularioEntrada({
         ))}
       </fieldset>
 
-      {compra && (
+      {ehCompra && (
         <fieldset className="flex flex-col gap-4">
           <legend className="mb-2 font-titulo text-lg font-semibold text-tinta">Compra</legend>
           {novoForn ? (
