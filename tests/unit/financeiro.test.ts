@@ -16,7 +16,7 @@ function falso(perfil: Perfil = 'dono') {
 
 describe('período', () => {
   it('mês do filtro, com vizinhos e último dia certo', () => {
-    expect(periodoDoMes('2026-02')).toMatchObject({ inicio: '2026-02-01', fim: '2026-02-28', anterior: '2026-01', proximo: '2026-03', rotulo: 'fevereiro de 2026' })
+    expect(periodoDoMes('2026-02')).toMatchObject({ inicio: '2026-02-01', fim: '2026-02-28', anterior: '2026-01', proximo: '2026-03', rotulo: 'Fevereiro de 2026' })
     expect(periodoDoMes('2026-12')).toMatchObject({ fim: '2026-12-31', proximo: '2027-01' })
     expect(periodoDoMes('2028-02').fim).toBe('2028-02-29')
   })

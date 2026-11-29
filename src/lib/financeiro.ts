@@ -9,7 +9,7 @@ import { erroDoBanco, type Resultado } from '@/lib/resultado'
 
 export type Periodo = { mes: string; inicio: string; fim: string; rotulo: string; anterior: string; proximo: string }
 
-const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
+const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro']
 const doisDigitos = (n: number) => String(n).padStart(2, '0')
 
 /** Mês do filtro ("2026-11"); valor inválido ou ausente vira o mês corrente em São Paulo. */
