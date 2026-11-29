@@ -28,11 +28,11 @@ export function MenuLateral({ itens }: { itens: ItemMenu[] }) {
                 className={
                   'relative flex min-h-11 items-center gap-3 rounded-lg px-3 font-medium transition-colors ' +
                   (atual
-                    ? 'bg-trilho-ativo text-white before:absolute before:inset-y-2 before:left-0 before:w-1 before:rounded-r before:bg-sinal'
-                    : 'text-sobre-trilho hover:bg-trilho-ativo hover:text-white')
+                    ? 'bg-trilho-ativo text-sobre-trilho-ativo'
+                    : 'text-sobre-trilho hover:bg-trilho-hover')
                 }
               >
-                <Icone nome={icone(i.area)} className={`size-5 ${atual ? 'text-sinal' : 'text-sobre-trilho-suave'}`} />
+                <Icone nome={icone(i.area)} className={`size-5 ${atual ? 'text-sobre-trilho-ativo' : 'text-sobre-trilho-suave'}`} />
                 {i.rotulo}
               </Link>
             </li>

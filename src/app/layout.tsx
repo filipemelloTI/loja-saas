@@ -1,21 +1,16 @@
 import type { Metadata, Viewport } from 'next'
-import { Bricolage_Grotesque, Figtree, JetBrains_Mono } from 'next/font/google'
+import { JetBrains_Mono, Schibsted_Grotesk } from 'next/font/google'
 import { DESCRICAO_SISTEMA, NOME_SISTEMA } from '@/lib/marca'
 import './globals.css'
 
-const fonteTitulo = Bricolage_Grotesque({
-  variable: '--fonte-titulo',
-  subsets: ['latin'],
-  weight: ['600', '700'],
-})
-
-const fonteTexto = Figtree({
+/** Uma família só, de títulos a texto: grotesca de vitrine, firme nos números. */
+const fonteTexto = Schibsted_Grotesk({
   variable: '--fonte-texto',
   subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
+  weight: ['400', '500', '600', '700', '800'],
 })
 
-/** Terceira voz: rótulos de seção, cabeçalho de tabela, códigos. Ver `.sobrancelha`. */
+/** Só para códigos (IMEI, nº de série). */
 const fonteMono = JetBrains_Mono({
   variable: '--fonte-mono',
   subsets: ['latin'],
@@ -36,7 +31,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   themeColor: [
     { media: '(prefers-color-scheme: light)', color: '#ffffff' },
-    { media: '(prefers-color-scheme: dark)', color: '#151e1c' },
+    { media: '(prefers-color-scheme: dark)', color: '#16191e' },
   ],
   viewportFit: 'cover',
 }
@@ -45,7 +40,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html
       lang="pt-BR"
-      className={`${fonteTitulo.variable} ${fonteTexto.variable} ${fonteMono.variable} h-full antialiased`}
+      className={`${fonteTexto.variable} ${fonteMono.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col">{children}</body>
     </html>

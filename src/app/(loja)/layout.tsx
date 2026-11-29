@@ -75,8 +75,8 @@ function Moldura({ suporte, topo, lateral, inferior, children }: PropsMoldura) {
         </p>
       )}
       <div className="flex flex-1 lg:min-h-0 print:block">
-        <aside className="hidden print:hidden w-60 shrink-0 flex-col gap-6 overflow-y-auto bg-trilho px-3 py-5 lg:flex">
-          <p className="px-3 font-titulo text-lg font-bold tracking-tight text-marca">{NOME_SISTEMA}</p>
+        <aside className="hidden print:hidden w-60 shrink-0 flex-col gap-6 overflow-y-auto border-r border-linha bg-trilho px-3 py-5 lg:flex">
+          <p className="px-3 font-titulo text-xl font-extrabold tracking-tight text-tinta">{NOME_SISTEMA}</p>
           {lateral}
         </aside>
         <div className="flex min-w-0 flex-1 flex-col lg:overflow-y-auto print:block print:overflow-visible">
@@ -84,7 +84,7 @@ function Moldura({ suporte, topo, lateral, inferior, children }: PropsMoldura) {
             {topo}
           </header>
           <main className="flex-1 px-4 pt-6 pb-[calc(5rem+env(safe-area-inset-bottom))] lg:px-8 lg:pb-10 print:p-0">
-            <div className="mx-auto max-w-5xl print:max-w-none">{children}</div>
+            <div className="mx-auto max-w-6xl print:max-w-none">{children}</div>
           </main>
         </div>
       </div>
