@@ -159,6 +159,8 @@ Tudo que mordeu durante a montagem. Formato do projeto: **sintoma → causa → 
 
 | Sintoma | Causa | Solução |
 |---|---|---|
+| `db push --remote` diz "Remote migration versions not found in local migrations directory" e sugere `migration repair --status reverted …` | Comando rodado na **pasta errada** (ex.: `master-iphone`), que não tem as migrações do Gestow | **Não rodar o `migration repair`** (marcaria tudo como desfeito em produção). Entrar em `loja-saas` (`cd`) e rodar de novo |
+| `db push --remote` falha em "Initialising login role…" com **502 Bad gateway** | Falha momentânea da API do Supabase, ou outro `db push` parado numa pergunta em outra aba | Fechar (Ctrl+C) o `db push` que ficou pendurado, esperar 1–2 min e rodar de novo; conferir status.supabase.com |
 | Depois de `supabase db reset` os usuários somem e só sobra o admin | O `reset` recria o banco e roda **só** `seed.sql`; usuários criados à mão pela tela se perdem | Em dev, contar só com o que está no `seed.sql` (`admin@local.test` / `admin123`). Os testes e2e **semeiam o que precisam** pela service role (`tests/e2e/global-setup.ts`), não dependem de usuário criado à mão |
 | `supabase link` / `db push` pede chave e a antiga não serve | O **CLI 3.x** mudou: autentica por `supabase login` (access token) e o `link` pede a **senha do banco**, não a chave da API | `npx supabase login` primeiro; no `link`, usar a **senha do banco** definida ao criar o projeto. As chaves `anon`/`service_role` são só para a aplicação (variáveis do Netlify), não para o `link` |
 | Em produção o seletor de plano em "Nova loja" nasce **vazio** e não dá para criar loja | O único `insert into planos` fora dos testes está no `seed.sql`, que **não** roda no `db push` | Criar o plano Completo por SQL no painel (passo 7) antes de criar a loja; admin e lojas também são criados à mão (passos 6 e 8), não automaticamente |
@@ -186,6 +188,17 @@ Tudo que mordeu durante a montagem. Formato do projeto: **sintoma → causa → 
 | `next dev` responde **500 "Jest worker"** numa porta | Servidor de dev com cache velho travado | Subir um `next dev` novo em **outra porta** e apontar o `baseURL`/`webServer` do Playwright para ela (o config usa a porta `3100` por padrão) |
 | `getByRole('region', { name: 'Quanto sobrou' })` não acha o bloco | O `Cartao` é uma `<section>` **sem nome acessível**, então não vira "region" | Localizar pela seção que contém o título: `page.locator('section').filter({ has: page.getByRole('heading', { name: '…' }) })` |
 | Teste de banco (pgTAP) que passava começa a falhar depois de rodar o e2e ou de testar na mão | O teste **conta linhas do banco inteiro** (`count(*)` fora da sessão de um usuário) e pega dados reais deixados pelo e2e | Todo `count`/`update` feito como servidor no teste filtra pela loja ou OS **criada no próprio teste** |
+
+### Financeiro — Fase A (resumo, despesas, comissões)
+
+| Sintoma | Causa | Solução |
+|---|---|---|
+| O "sobrou" não bate com o caixa | É por competência: OS conta na entrega, venda na data da venda, compras não viram custo até o item ser vendido/usado | Esperado. As compras do mês aparecem à parte no cartão "Custou" |
+| Venda cancelada continua no mês | — | Não continua: venda cancelada sai do resumo e do lucro |
+| OS entregue tarde da noite cai no mês errado | Datas são do fuso de São Paulo (UTC−3) | Esperado que conte no dia de Brasília; o teste de banco cobre 23h30 do último dia |
+| Técnico não aparece em Comissões | Só aparece quem já teve comissão (OS entregue com técnico e % de comissão em Configurações → Usuários) | Configurar a % do técnico; comissão é congelada na entrega da OS |
+| "O pagamento passa do saldo de comissão" | Pagamento maior que o devido acumulado menos o já pago | Pagar no máximo o saldo mostrado |
+| Lucro por serviço do catálogo não aparece | Fora desta fase: uma OS com vários serviços precisa de regra de rateio | Fase B do Financeiro |
 
 ### Fornecedores — Fase A (listas coladas, DePara, matriz)
 
