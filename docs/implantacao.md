@@ -26,6 +26,25 @@ A fundação já está no ar (passos 1–8 abaixo, feitos uma vez). Para liberar
    em histórico de terminal, chat ou print.
 6. **Teste geral** no site publicado, com o perfil Dono e com um técnico/atendente.
 
+### Listas dos fornecedores pelo WhatsApp (Datafy)
+
+Uma vez por loja que usa o módulo Fornecedores:
+
+1. **Netlify**: criar a variável `DATAFY_WEBHOOK_SECRET` com um texto longo e aleatório
+   (ex.: gerado por um gerenciador de senhas) e fazer novo deploy. Se a Datafy pedir
+   verificação do webhook por token, criar também `DATAFY_VERIFY_TOKEN`.
+2. **Datafy**: no número da loja, apontar o webhook para `https://<seu-site>/api/datafy` e
+   usar **o mesmo segredo** do passo 1 para a assinatura (`x-datafy-signature-256`).
+3. **Painel da plataforma** → a loja → "Listas de fornecedores pelo WhatsApp": colar o
+   **phone number ID** que a Datafy mostra para o número.
+4. **Na loja** (Dono): cadastrar os fornecedores com os **telefones de WhatsApp** de onde as
+   listas saem (ou importar a planilha antiga em Fornecedores → Importar planilha).
+5. Pedir a um fornecedor que mande a lista; ela aparece em Fornecedores → Listas e erros e
+   na matriz em segundos.
+
+Regras que valem sempre: só mensagens de **fornecedores cadastrados e ativos** são lidas;
+qualquer outra conversa é descartada **sem gravar nada**; o sistema **nunca envia** mensagem.
+
 ---
 
 ## O que foi feito na publicação da fundação (passos do Filipe)
@@ -219,6 +238,18 @@ Tudo que mordeu durante a montagem. Formato do projeto: **sintoma → causa → 
 | Técnico não aparece em Comissões | Só aparece quem já teve comissão (OS entregue com técnico e % de comissão em Configurações → Usuários) | Configurar a % do técnico; comissão é congelada na entrega da OS |
 | "O pagamento passa do saldo de comissão" | Pagamento maior que o devido acumulado menos o já pago | Pagar no máximo o saldo mostrado |
 | Lucro por serviço do catálogo não aparece | Fora desta fase: uma OS com vários serviços precisa de regra de rateio | Fase B do Financeiro |
+
+### Fornecedores — Fase B (Datafy, importação, comprar)
+
+| Sintoma | Causa | Solução |
+|---|---|---|
+| Fornecedor mandou a lista e nada apareceu | Telefone dele não está no cadastro (ou está inativo), ou a loja não tem o phone number ID no painel | Conferir o telefone em Fornecedores → Cadastro e o número no painel da plataforma. Mensagem de número desconhecido é descartada sem registro, de propósito |
+| A Datafy mostra erro 401 no webhook | `DATAFY_WEBHOOK_SECRET` do Netlify diferente do segredo cadastrado na Datafy, ou variável sem deploy novo | Usar o mesmo texto nos dois lados e fazer novo deploy |
+| Lista chegou duas vezes na Datafy, mas só uma aparece | Mesma mensagem (mesmo id) é gravada uma vez só | Esperado |
+| Fornecedor com e sem o 9 no número | O WhatsApp às vezes manda o celular sem o 9 extra | Já tratado: a comparação ignora o 9 extra |
+| Importar planilha: "Copie a aba … com a linha de cabeçalho" | Faltou copiar a primeira linha (Telefone, Nome, Ativo / Texto encontrado, Produto padronizado, Status) | Selecionar desde o cabeçalho e colar de novo |
+| Regras "Pendente" da planilha não entraram | Só regras confirmadas são importadas | Confirmar no DePara do sistema |
+| Botão "Comprar" não aparece na matriz | Loja sem o módulo Estoque | Ligar Estoque no painel |
 
 ### Fornecedores — Fase A (listas coladas, DePara, matriz)
 
