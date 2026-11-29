@@ -169,6 +169,7 @@ const TELAS: [nome: string, rota: string][] = [
   ['nova-venda', '/vendas/nova'],
   ['abrir-os', '/servico/nova'],
   ['entrada', '/estoque/entrada'],
+  ['servico', '/servico'],
 ]
 
 test('loja de demonstração e fotos das telas', async ({ page }) => {
