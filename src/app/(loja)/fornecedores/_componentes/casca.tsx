@@ -9,6 +9,7 @@ const PARTES = [
   { href: '/fornecedores/listas', rotulo: 'Listas e erros' },
   { href: '/fornecedores/depara', rotulo: 'DePara' },
   { href: '/fornecedores/cadastro', rotulo: 'Fornecedores' },
+  { href: '/fornecedores/importar', rotulo: 'Importar planilha' },
 ] as const
 
 /** Casca das telas de Fornecedores: título, navegação entre as partes e carregamento. */

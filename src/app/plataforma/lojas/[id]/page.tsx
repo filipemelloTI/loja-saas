@@ -12,6 +12,7 @@ import { criarClienteServidor } from '@/lib/supabase/servidor'
 import type { Modulo } from '@/lib/tipos'
 import { FormularioLoja, LinkDono } from '../../componentes'
 import { carregarPlanos } from '../../dados'
+import { NumeroDatafy } from './datafy'
 import { EntrarComoSuporte } from './suporte'
 
 export const metadata: Metadata = { title: 'Loja' }
@@ -36,7 +37,7 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
   // Só o cadastro da loja (plano, módulos, situação). Nada dos dados internos dela.
   const { data: loja } = await supabase
     .from('lojas')
-    .select('id, nome, plano_id, modulos, situacao')
+    .select('id, nome, plano_id, modulos, situacao, datafy_phone_number_id')
     .eq('id', id)
     .maybeSingle()
   if (!loja) notFound()
@@ -70,6 +71,9 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
       />
       <Cartao titulo="Senha do Dono">
         <LinkDono lojaId={loja.id} dono={dono} />
+      </Cartao>
+      <Cartao titulo="Listas de fornecedores pelo WhatsApp">
+        <NumeroDatafy lojaId={loja.id} atual={(loja.datafy_phone_number_id as string | null) ?? null} />
       </Cartao>
       <Cartao titulo="Acesso de suporte">
         <EntrarComoSuporte vigente={!!suporteExpira} expiraEmTexto={suporteTexto} />

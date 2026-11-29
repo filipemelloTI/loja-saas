@@ -20,6 +20,7 @@ export type ItemMatriz = {
 
 export type LinhaMatriz = {
   posicao: number
+  fornecedorId: string
   fornecedor: string
   cor: string
   condicao: string
@@ -85,6 +86,7 @@ export function montarMatriz(atuais: ItemMatriz[], anteriores: ItemMatriz[], dep
         const anterior = precoAnterior.get(chaveItem(o, produto))
         return {
           posicao: n + 1,
+          fornecedorId: o.fornecedorId,
           fornecedor: o.fornecedor,
           cor: o.cor,
           condicao: o.condicao,

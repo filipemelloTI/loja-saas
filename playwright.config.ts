@@ -2,6 +2,8 @@ import { defineConfig, devices } from '@playwright/test'
 import { carregarEnvLocal } from './tests/e2e/env'
 
 carregarEnvLocal()
+// Segredo do webhook da Datafy só para o e2e (o servidor de teste herda; o teste assina com ele).
+process.env.DATAFY_WEBHOOK_SECRET ??= 'segredo-e2e-datafy'
 
 // Porta própria do e2e: evita esbarrar num `next dev` já aberto noutra porta
 // (e no 500 "Jest worker" de um servidor com cache velho).
