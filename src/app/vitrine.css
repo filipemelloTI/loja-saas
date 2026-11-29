@@ -123,7 +123,7 @@
   border-radius: 12px;
   color: inherit;
 }
-.nicho-link:hover .cel { transform: translateY(-4px); }
+a.nicho-link:hover .cel { transform: translateY(-4px); }
 .nicho .cel { transition: transform 0.2s; }
 .nicho-aparelhos { display: flex; gap: 6px; align-items: flex-end; height: 96px; }
 .nicho-sobra { align-self: center; font-weight: 700; color: var(--sobre-vitrine-suave); }
@@ -150,6 +150,40 @@
 }
 .selo-poeira { background: var(--poeira); color: var(--sobre-poeira) !important; }
 .selo-saindo { background: var(--saindo); color: var(--sobre-saindo) !important; }
+
+/* ---------- aparelho clicável (Início) e ficha ---------- */
+.nicho-unidade {
+  display: inline-flex;
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: 12px;
+  cursor: pointer;
+}
+.nicho-unidade:hover .cel,
+.nicho-unidade:focus-visible .cel { transform: translateY(-6px); }
+.nicho-unidade[aria-pressed='true'] .cel { box-shadow: 0 0 0 2px var(--vitrine), 0 0 0 4px var(--saindo), 0 10px 18px rgb(0 0 0 / 0.45); }
+.nicho-modelo { font-weight: 700; font-size: 15px; color: var(--sobre-vitrine); text-decoration: underline; text-decoration-color: rgb(255 255 255 / 0.25); text-underline-offset: 3px; }
+.nicho-modelo:hover { text-decoration-color: currentColor; }
+.ficha-dados { padding: 10px 12px; border-radius: 12px; background: rgb(255 255 255 / 0.05); }
+.ficha-secundario {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  padding: 0 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--sobre-vitrine);
+  background: rgb(255 255 255 / 0.08);
+  cursor: pointer;
+}
+.ficha-secundario:hover { background: rgb(255 255 255 / 0.14); }
+::view-transition-group(aparelho-voando) {
+  animation-duration: 0.55s;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
 
 /* ---------- palco do destaque (3D) ---------- */
 .vitrine-divisa { border-color: rgb(255 255 255 / 0.1); }

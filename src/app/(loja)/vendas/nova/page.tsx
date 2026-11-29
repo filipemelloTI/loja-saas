@@ -9,7 +9,9 @@ import { carregarParaVender } from '../dados'
 
 export const metadata: Metadata = { title: 'Nova venda' }
 
-export default function PaginaNovaVenda() {
+type Props = { searchParams: Promise<{ aparelho?: string | string[] }> }
+
+export default function PaginaNovaVenda({ searchParams }: Props) {
   return (
     <AreaProtegida area="vendas">
       <div className="flex flex-col gap-6">
@@ -24,19 +26,20 @@ export default function PaginaNovaVenda() {
             </p>
           }
         >
-          <Conteudo />
+          <Conteudo searchParams={searchParams} />
         </Suspense>
       </div>
     </AreaProtegida>
   )
 }
 
-async function Conteudo() {
+async function Conteudo({ searchParams }: Props) {
+  const { aparelho } = await searchParams
   const { vendaveis, formas, podeVender } = await carregarParaVender()
   return (
     <Cartao>
       {podeVender ? (
-        <NovaVenda vendaveis={vendaveis} formas={formas} />
+        <NovaVenda vendaveis={vendaveis} formas={formas} aparelhoInicial={Array.isArray(aparelho) ? aparelho[0] : aparelho} />
       ) : (
         <p className="text-tinta-suave">Só o Dono e o atendente registram vendas.</p>
       )}

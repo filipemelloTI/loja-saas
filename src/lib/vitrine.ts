@@ -69,7 +69,21 @@ export function formaCamera(marca: string): FormaCamera {
   return 'generica'
 }
 
-export type UnidadeVitrine = { id: string; cor: string | null; hex: string | null; parado: boolean; dias: number }
+export type UnidadeVitrine = {
+  id: string
+  cor: string | null
+  hex: string | null
+  parado: boolean
+  dias: number
+  armazenamento: string | null
+  condicao: 'novo' | 'seminovo'
+  bateria: number | null
+  /** Só os 4 últimos dígitos: a ficha da vitrine não expõe o IMEI inteiro. */
+  imeiFinal: string | null
+  preco: number | null
+  /** Custo do aparelho: só vem preenchido para o Dono (o carregamento já esconde dos outros). */
+  custo: number | null
+}
 
 export type NichoVitrine = {
   chave: string
@@ -96,7 +110,19 @@ export function montarVitrine(aparelhos: Aparelho[], hoje: Date = new Date()): N
       ({ chave, marca: a.marca, modelo: a.modelo, armazenamentos: [], precoMin: null, unidades: [], parados: 0, diasMaisParado: 0, camera: formaCamera(a.marca) } satisfies NichoVitrine)
     const dias = Math.floor((hoje.getTime() - new Date(a.entradaEm).getTime()) / 86_400_000)
     const estaParado = parado(a, hoje)
-    n.unidades.push({ id: a.id, cor: a.cor, hex: corDoAparelho(a.cor), parado: estaParado, dias })
+    n.unidades.push({
+      id: a.id,
+      cor: a.cor,
+      hex: corDoAparelho(a.cor),
+      parado: estaParado,
+      dias,
+      armazenamento: a.armazenamento,
+      condicao: a.condicao,
+      bateria: a.bateria,
+      imeiFinal: a.imei ? a.imei.slice(-4) : null,
+      preco: a.precoVenda,
+      custo: a.custo,
+    })
     if (estaParado) {
       n.parados += 1
       n.diasMaisParado = Math.max(n.diasMaisParado, dias)

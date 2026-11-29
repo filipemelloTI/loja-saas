@@ -18,6 +18,8 @@ export type DadosInicio = {
   /** Para quem não vê dinheiro: contagens do que está na loja agora. */
   contagens: { prontos: number; naBancada: number } | null
   estoqueLigado: boolean
+  /** Pode registrar venda (botão "Vender este" na ficha da vitrine). */
+  podeVender: boolean
   nichos: NichoVitrine[]
   destaque: (Destaque & { camera: FormaCamera }) | null
   acabando: ItemEstoque[]
@@ -60,6 +62,7 @@ export async function carregarInicio(): Promise<DadosInicio | null> {
     mes,
     contagens: veDinheiro ? null : { prontos: prontos.count ?? 0, naBancada: naBancada.count ?? 0 },
     estoqueLigado,
+    podeVender: areaLiberada(perfil, modulos, 'vendas') && !ctx.emSuporte,
     nichos,
     destaque: destaque && { ...destaque, camera: formaCamera(destaque.marca) },
     acabando: estoque.itens.filter(repor).sort((a, b) => a.quantidade / a.estoqueMinimo - b.quantidade / b.estoqueMinimo),

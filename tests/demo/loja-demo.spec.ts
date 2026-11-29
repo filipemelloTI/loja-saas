@@ -178,6 +178,19 @@ test('loja de demonstração e fotos das telas', async ({ page }) => {
   }
   mkdirSync(FOTOS, { recursive: true })
   if (process.env.DEMO_TEMA === 'dark') await page.emulateMedia({ colorScheme: 'dark' })
+  if (process.env.DEMO_SO_FICHA) {
+    // Vitrine interativa: escolhe um aparelho, vê a ficha e segue para "Vender este".
+    await page.goto('/')
+    await hidratar(page)
+    await page.getByRole('button', { name: /Azul.*Mostrar no pedestal/ }).first().click()
+    await page.waitForTimeout(1200)
+    await page.screenshot({ path: `${FOTOS}/${ETAPA}-inicio-ficha-1280.png` })
+    await page.getByRole('link', { name: 'Vender este' }).click()
+    await expect(page.getByRole('list', { name: 'Itens da venda' })).toBeVisible()
+    await page.waitForTimeout(800)
+    await page.screenshot({ path: `${FOTOS}/${ETAPA}-vender-este-1280.png` })
+    return
+  }
   for (const largura of [1280, 400]) {
     await page.setViewportSize({ width: largura, height: largura > 500 ? 860 : 860 })
     for (const [nome, rota] of TELAS) {

@@ -70,6 +70,10 @@ describe('montarVitrine', () => {
     expect(n.camera).toBe('apple')
     expect(n.precoMin).toBe(2900)
   })
+  it('cada unidade leva os dados da ficha, com só o final do IMEI', () => {
+    const [n] = montarVitrine([ap({ cor: 'Azul', imei: '350000000000003', bateria: 86, custo: 2050 })], HOJE)
+    expect(n.unidades[0]).toMatchObject({ cor: 'Azul', imeiFinal: '0003', bateria: 86, preco: 2900, custo: 2050, armazenamento: '128 GB', condicao: 'seminovo' })
+  })
   it('ordena pelo modelo com mais unidades', () => {
     const nichos = montarVitrine([ap({ modelo: 'iPhone 11' }), ap({ modelo: 'iPhone 12' }), ap({ modelo: 'iPhone 12' })], HOJE)
     expect(nichos.map((n) => n.modelo)).toEqual(['iPhone 12', 'iPhone 11'])

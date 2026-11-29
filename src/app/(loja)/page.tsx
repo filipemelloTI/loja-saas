@@ -4,8 +4,7 @@ import { Cartao } from '@/components/ui/Cartao'
 import { Roda } from '@/components/ui/Botao'
 import { Icone } from '@/components/Icone'
 import { Contador } from '@/components/vitrine/Contador'
-import { Palco3D } from '@/components/vitrine/Palco3D'
-import { Prateleira } from '@/components/vitrine/Prateleira'
+import { VitrineInterativa } from '@/components/vitrine/VitrineInterativa'
 import type { Aviso } from '@/lib/avisos'
 import { formatarReais } from '@/lib/dinheiro'
 import { minhaComissaoCom, periodoDoMes } from '@/lib/financeiro'
@@ -59,7 +58,16 @@ async function Conteudo() {
         <Numeros d={d} />
       </header>
 
-      {d.estoqueLigado && <Vitrine d={d} luz={luzDaHora(hora)} />}
+      {d.estoqueLigado && (
+        <VitrineInterativa
+          destaque={d.destaque}
+          tituloDestaque={d.destaque?.vendidos ? `Destaque de ${d.rotuloMes.split(' ')[0].toLowerCase()}` : 'Destaque da vitrine'}
+          nichos={d.nichos}
+          nomeLoja={d.nomeLoja}
+          luz={luzDaHora(hora)}
+          podeVender={d.podeVender}
+        />
+      )}
 
       <div className={`grid gap-4 ${d.estoqueLigado ? 'md:grid-cols-2' : ''}`}>
         {d.estoqueLigado && <Acabando d={d} />}
@@ -103,71 +111,6 @@ function Numeros({ d }: { d: DadosInicio }) {
         </div>
       ))}
     </dl>
-  )
-}
-
-function Vitrine({ d, luz }: { d: DadosInicio; luz: string }) {
-  const total = d.nichos.reduce((s, n) => s + n.unidades.length, 0)
-  return (
-    <section aria-label="Vitrine" className="vitrine grid lg:grid-cols-[300px_1fr]" data-luz={luz}>
-      <div className="flex flex-col items-center gap-1 vitrine-divisa border-b px-5 pt-5 pb-5 lg:border-r lg:border-b-0">
-        <h2 className="self-stretch text-sm font-semibold text-sobre-vitrine-suave">
-          {d.destaque?.vendidos ? `Destaque de ${d.rotuloMes.split(' ')[0].toLowerCase()}` : 'Destaque da vitrine'}
-        </h2>
-        {d.destaque ? (
-          <>
-            <Palco3D
-              modelo={`${d.destaque.marca} ${d.destaque.modelo}`}
-              camera={d.destaque.camera}
-              cores={d.destaque.cores}
-              nomeLoja={d.nomeLoja}
-            />
-            <p className="text-xl font-extrabold tracking-tight">{d.destaque.modelo}</p>
-            <p className="text-center text-sm text-balance text-sobre-vitrine-suave">
-              {d.destaque.vendidos ? (
-                <>
-                  <strong className="text-sobre-vitrine">
-                    {d.destaque.vendidos} {d.destaque.vendidos === 1 ? 'vendido' : 'vendidos'}
-                  </strong>{' '}
-                  no mês
-                  {d.destaque.lucro !== null && <> · {formatarReais(d.destaque.lucro)} de lucro</>}
-                </>
-              ) : (
-                'O modelo com mais unidades à venda'
-              )}
-            </p>
-          </>
-        ) : (
-          <div className="palco">
-            <div className="palco-cena grid place-items-center" aria-hidden>
-              <span className="palco-pedestal" />
-            </div>
-            <p className="max-w-56 text-center text-sm text-sobre-vitrine-suave">
-              Seu destaque aparece aqui quando o primeiro aparelho entrar no estoque.
-            </p>
-          </div>
-        )}
-      </div>
-
-      <div className="min-w-0 px-4 pt-5 lg:px-5">
-        <div className="flex flex-wrap items-baseline justify-between gap-2 px-1">
-          <h2 className="text-lg font-bold">Sua vitrine</h2>
-          <p className="text-sm text-sobre-vitrine-suave">
-            {total} {total === 1 ? 'aparelho à venda' : 'aparelhos à venda'}
-          </p>
-        </div>
-        {d.nichos.length ? (
-          <Prateleira nichos={d.nichos} />
-        ) : (
-          <p className="px-1 py-10 text-sobre-vitrine-suave">
-            Nenhum aparelho à venda.{' '}
-            <Link href="/estoque/entrada" className="font-semibold text-sobre-vitrine underline">
-              Dar entrada no estoque
-            </Link>
-          </p>
-        )}
-      </div>
-    </section>
   )
 }
 
