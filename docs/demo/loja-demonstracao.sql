@@ -21,12 +21,16 @@ declare
   r record;
   i int;
 begin
+  -- Aceita variações de caixa, acento e espaço no nome ("loja demonstracao", "Loja Demonstração ").
   select l.id, m.user_id into v_loja, v_user
   from lojas l join membros m on m.loja_id = l.id and m.perfil = 'dono' and m.ativo
-  where l.nome = 'Loja Demonstração'
+  where translate(lower(trim(l.nome)), 'çãâáàéêíóôõú', 'caaaaeeiooou') = 'loja demonstracao'
   limit 1;
   if v_loja is null then
-    raise exception 'Crie antes, no painel de admin, a loja "Loja Demonstração" com um Dono.';
+    if exists (select 1 from lojas where translate(lower(trim(nome)), 'çãâáàéêíóôõú', 'caaaaeeiooou') = 'loja demonstracao') then
+      raise exception 'Achei a Loja Demonstração, mas ela está sem Dono. Ligue o Dono à loja antes (comando do passo 2) e rode de novo.';
+    end if;
+    raise exception 'Não achei nenhuma loja chamada "Loja Demonstração". Confira o nome no painel de admin.';
   end if;
   if exists (select 1 from aparelhos where loja_id = v_loja) then
     raise exception 'A Loja Demonstração já tem dados. Nada foi feito.';
