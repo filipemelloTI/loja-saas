@@ -33,7 +33,7 @@ function Linha({ rotulo, valor, menos = false, forte = false }: { rotulo: string
 
 async function Conteudo({ searchParams }: Props) {
   const { mes } = await searchParams
-  const { periodo, resumo, os, vendas, modelos } = await carregarPainel(Array.isArray(mes) ? mes[0] : mes)
+  const { periodo, resumo, os, servicos, vendas, modelos } = await carregarPainel(Array.isArray(mes) ? mes[0] : mes)
   if (!resumo) return <p className="text-tinta-suave">Não foi possível montar o resumo agora. Tente de novo.</p>
 
   return (
@@ -95,12 +95,45 @@ async function Conteudo({ searchParams }: Props) {
                 </Link>
               ),
             },
-            { titulo: 'Aparelho', valor: (o) => o.aparelho },
+            {
+              titulo: 'Aparelho',
+              valor: (o) => (
+                <span className="flex flex-col">
+                  {o.aparelho}
+                  {o.garantias.length > 0 && (
+                    <span className="text-sm text-tinta-suave">Inclui o custo da garantia (OS nº {o.garantias.join(', ')})</span>
+                  )}
+                  {o.garantiaDe && <span className="text-sm text-tinta-suave">Garantia da OS nº {o.garantiaDe.numero}</span>}
+                </span>
+              ),
+            },
             { titulo: 'Entrega', valor: (o) => <span className="numeros">{formatarData(o.data)}</span> },
             { titulo: 'Total', alinhar: 'direita', valor: (o) => <span className="numeros">{formatarReais(o.total)}</span> },
             { titulo: 'Peças', alinhar: 'direita', valor: (o) => <span className="numeros">{formatarReais(o.custo)}</span> },
             { titulo: 'Comissão', alinhar: 'direita', valor: (o) => <span className="numeros">{formatarReais(o.comissao)}</span> },
             { titulo: 'Lucro', alinhar: 'direita', valor: (o) => <span className={`numeros font-semibold ${o.lucro < 0 ? 'text-perigo' : ''}`}>{formatarReais(o.lucro)}</span> },
+          ]}
+        />
+      </Cartao>
+
+      <Cartao etiqueta="Serviços do catálogo" titulo="Lucro por serviço">
+        <p className="mb-3 text-sm text-tinta-suave">
+          O lucro de cada OS é dividido entre os serviços do orçamento aprovado, na proporção do preço de cada um.
+        </p>
+        <TabelaResponsiva
+          legenda="Lucro por serviço do catálogo"
+          linhas={servicos}
+          chave={(s) => s.servico}
+          vazio="Nenhum serviço entregue neste mês."
+          colunas={[
+            { titulo: 'Serviço', valor: (s) => s.servico },
+            { titulo: 'Vezes', alinhar: 'direita', valor: (s) => <span className="numeros">{s.vezes}</span> },
+            { titulo: 'Cobrado', alinhar: 'direita', valor: (s) => <span className="numeros">{formatarReais(s.receita)}</span> },
+            {
+              titulo: 'Lucro',
+              alinhar: 'direita',
+              valor: (s) => <span className={`numeros font-semibold ${s.lucro < 0 ? 'text-perigo' : ''}`}>{formatarReais(s.lucro)}</span>,
+            },
           ]}
         />
       </Cartao>

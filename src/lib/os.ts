@@ -126,6 +126,16 @@ export async function mudarStatusCom(
   const pode = podeMudar(de, para, membro.perfil)
   if (!pode.ok) return pode
 
+  // Devolução com taxa de avaliação ligada: só depois de receber a taxa (como a entrega exige o pagamento).
+  if (para === 'devolvido') {
+    const { taxaDeAvaliacaoCom, carregarPagamentosCom } = await import('@/lib/pagamento-acoes')
+    const [taxa, pagos] = await Promise.all([taxaDeAvaliacaoCom(deps.supabase, osId), carregarPagamentosCom(deps.supabase, osId)])
+    const falta = Math.round(taxa * 100) - pagos.reduce((t, p) => t + Math.round(p.valor * 100), 0)
+    if (falta > 0) {
+      return { ok: false, erro: `Falta receber a taxa de avaliação (R$ ${(falta / 100).toFixed(2).replace('.', ',')}) antes de devolver.` }
+    }
+  }
+
   const { error: falha } = await deps.supabase.rpc('mudar_status_os', {
     os: osId,
     de, // o status contra o qual podeMudar validou: se mudou nesse meio tempo, o banco recusa

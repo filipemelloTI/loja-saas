@@ -107,30 +107,75 @@ export async function carregarResumoCom(supabase: SupabaseClient, p: Periodo): P
 
 type Linha = Record<string, unknown>
 
-export type LucroOS = { id: string; numero: number; aparelho: string; total: number; custo: number; comissao: number; lucro: number; data: string }
+export type LucroOS = {
+  id: string
+  numero: number
+  aparelho: string
+  total: number
+  custo: number
+  comissao: number
+  lucro: number
+  data: string
+  /** OS original, quando esta é uma OS de garantia que não pôde ser juntada (original fora do mês). */
+  garantiaDe: { id: string; numero: number } | null
+  /** Números das OS de garantia cujo custo já está somado nesta linha. */
+  garantias: number[]
+}
+
+/**
+ * OS de garantia (spec 8.7): o custo dela soma ao serviço original. Se a original está na lista (mesmo
+ * mês), a garantia some e o custo/lucro entram na linha da original; se não está, a garantia fica como
+ * linha própria marcada com o número da original.
+ */
+export function juntarGarantias(linhas: LucroOS[]): LucroOS[] {
+  const porId = new Map(linhas.map((l) => [l.id, { ...l, garantias: [...l.garantias] }]))
+  for (const l of linhas) {
+    if (!l.garantiaDe) continue
+    const original = porId.get(l.garantiaDe.id)
+    if (!original) continue
+    original.custo = reais(original.custo + l.custo)
+    original.comissao = reais(original.comissao + l.comissao)
+    original.lucro = reais(original.lucro + l.lucro)
+    original.garantias.push(l.numero)
+    porId.delete(l.id)
+  }
+  return linhas.filter((l) => porId.has(l.id)).map((l) => porId.get(l.id)!)
+}
 
 export async function lucroPorOSCom(supabase: SupabaseClient, p: Periodo): Promise<LucroOS[]> {
   const { de, ate } = limitesDoPeriodo(p)
   const { data } = await supabase
     .from('os_fechamento')
-    .select('os_id, total, custo_pecas, comissao, lucro, fechado_em, ordens_servico(numero, marca, modelo)')
+    .select('os_id, total, custo_pecas, comissao, lucro, fechado_em, ordens_servico(numero, marca, modelo, garantia_de)')
     .gte('fechado_em', de)
     .lte('fechado_em', ate)
     .order('fechado_em', { ascending: false })
     .limit(500)
-  return ((data ?? []) as Linha[]).map((l) => {
-    const o = l.ordens_servico as { numero: number; marca: string | null; modelo: string | null } | null
-    return {
-      id: l.os_id as string,
-      numero: o?.numero ?? 0,
-      aparelho: [o?.marca, o?.modelo].filter(Boolean).join(' ') || '—',
-      total: n(l.total),
-      custo: n(l.custo_pecas),
-      comissao: n(l.comissao),
-      lucro: n(l.lucro),
-      data: l.fechado_em as string,
-    }
-  })
+  const linhas = (data ?? []) as Linha[]
+  // Números das OS originais (podem ser de outro mês).
+  const origens = [...new Set(linhas.map((l) => (l.ordens_servico as { garantia_de: string | null } | null)?.garantia_de).filter((x): x is string => !!x))]
+  const numeros = new Map<string, number>()
+  if (origens.length) {
+    const { data: os } = await supabase.from('ordens_servico').select('id, numero').in('id', origens)
+    for (const o of (os ?? []) as Linha[]) numeros.set(o.id as string, Number(o.numero))
+  }
+  return juntarGarantias(
+    linhas.map((l) => {
+      const o = l.ordens_servico as { numero: number; marca: string | null; modelo: string | null; garantia_de: string | null } | null
+      return {
+        id: l.os_id as string,
+        numero: o?.numero ?? 0,
+        aparelho: [o?.marca, o?.modelo].filter(Boolean).join(' ') || '—',
+        total: n(l.total),
+        custo: n(l.custo_pecas),
+        comissao: n(l.comissao),
+        lucro: n(l.lucro),
+        data: l.fechado_em as string,
+        garantiaDe: o?.garantia_de ? { id: o.garantia_de, numero: numeros.get(o.garantia_de) ?? 0 } : null,
+        garantias: [],
+      }
+    }),
+  )
 }
 
 export type LucroVenda = { id: string; numero: number; total: number; custo: number; lucro: number; data: string }
@@ -253,4 +298,82 @@ export async function pagarComissaoCom(
     p_observacao: dados.observacao ?? null,
   })
   return error ? erroDoBanco(error) : { ok: true }
+}
+
+// Comissão do próprio técnico (só com a opção ligada pelo Dono) ------------------------
+
+export type MinhaComissao = {
+  ganhou: number
+  pago: number
+  saldo: number
+  os: { numero: number; comissao: number; data: string }[]
+}
+
+export async function minhaComissaoCom(supabase: SupabaseClient, p: Periodo): Promise<MinhaComissao | null> {
+  const { data, error } = await supabase.rpc('minha_comissao', { p_inicio: p.inicio, p_fim: p.fim })
+  if (error || !data) return null
+  const j = data as Record<string, unknown>
+  return {
+    ganhou: n(j.ganhou_periodo),
+    pago: n(j.pago_periodo),
+    saldo: n(j.saldo),
+    os: ((j.os ?? []) as Record<string, unknown>[]).map((o) => ({ numero: Number(o.numero), comissao: n(o.comissao), data: o.fechado_em as string })),
+  }
+}
+
+// Lucro por serviço do catálogo (spec §12) ---------------------------------------------
+
+export type LucroServico = { servico: string; vezes: number; receita: number; lucro: number }
+export const FORA_DO_CATALOGO = 'Fora do catálogo'
+
+/**
+ * Regra de rateio: o lucro de cada OS (já com o custo das garantias dela) é dividido entre os itens do
+ * orçamento aprovado, na proporção do valor de cada item (quantidade × preço). Itens sem serviço do
+ * catálogo ficam juntos em "Fora do catálogo". OS sem itens no orçamento (interna, garantia) não entram.
+ */
+export function lucroPorServico(oss: { lucro: number; itens: { servico: string | null; valor: number }[] }[]): LucroServico[] {
+  const porServico = new Map<string, LucroServico>()
+  for (const os of oss) {
+    const soma = os.itens.reduce((s, i) => s + i.valor, 0)
+    if (soma <= 0) continue
+    for (const i of os.itens) {
+      const nome = i.servico ?? FORA_DO_CATALOGO
+      const s = porServico.get(nome) ?? { servico: nome, vezes: 0, receita: 0, lucro: 0 }
+      s.vezes++
+      s.receita = reais(s.receita + i.valor)
+      s.lucro = reais(s.lucro + (os.lucro * i.valor) / soma)
+      porServico.set(nome, s)
+    }
+  }
+  return [...porServico.values()].sort((a, b) => b.lucro - a.lucro)
+}
+
+export async function lucroPorServicoCom(supabase: SupabaseClient, oss: LucroOS[]): Promise<LucroServico[]> {
+  if (!oss.length) return []
+  const { data } = await supabase
+    .from('os_orcamentos')
+    .select('os_id, os_orcamento_itens(servico_id, quantidade, preco_unitario)')
+    .eq('status', 'aprovado')
+    .in('os_id', oss.map((o) => o.id))
+  const orcamentos = (data ?? []) as Linha[]
+  const ids = [
+    ...new Set(
+      orcamentos.flatMap((o) => ((o.os_orcamento_itens ?? []) as Linha[]).map((i) => i.servico_id as string | null)).filter((x): x is string => !!x),
+    ),
+  ]
+  const nomes = new Map<string, string>()
+  if (ids.length) {
+    const { data: s } = await supabase.from('servicos').select('id, nome').in('id', ids)
+    for (const l of (s ?? []) as Linha[]) nomes.set(l.id as string, l.nome as string)
+  }
+  const itensPorOS = new Map(
+    orcamentos.map((o) => [
+      o.os_id as string,
+      ((o.os_orcamento_itens ?? []) as Linha[]).map((i) => ({
+        servico: i.servico_id ? (nomes.get(i.servico_id as string) ?? FORA_DO_CATALOGO) : null,
+        valor: n(i.quantidade) * n(i.preco_unitario),
+      })),
+    ]),
+  )
+  return lucroPorServico(oss.map((o) => ({ lucro: o.lucro, itens: itensPorOS.get(o.id) ?? [] })))
 }

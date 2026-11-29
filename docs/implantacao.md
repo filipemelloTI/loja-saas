@@ -228,6 +228,15 @@ Tudo que mordeu durante a montagem. Formato do projeto: **sintoma → causa → 
 | `getByRole('region', { name: 'Quanto sobrou' })` não acha o bloco | O `Cartao` é uma `<section>` **sem nome acessível**, então não vira "region" | Localizar pela seção que contém o título: `page.locator('section').filter({ has: page.getByRole('heading', { name: '…' }) })` |
 | Teste de banco (pgTAP) que passava começa a falhar depois de rodar o e2e ou de testar na mão | O teste **conta linhas do banco inteiro** (`count(*)` fora da sessão de um usuário) e pega dados reais deixados pelo e2e | Todo `count`/`update` feito como servidor no teste filtra pela loja ou OS **criada no próprio teste** |
 
+### Pendências da spec (taxa de avaliação, comissão do técnico, garantia e serviço no Financeiro)
+
+| Sintoma | Causa | Solução |
+|---|---|---|
+| "Falta receber a taxa de avaliação (R$ X) antes de devolver." | A loja ligou a taxa em Configurações → Vendas e OS; OS recusada cobra a taxa como total | Registrar o pagamento da taxa no bloco Pagamento e devolver. Para não cobrar, desligar a taxa |
+| Técnico não vê "Sua comissão" no Início | Opção "técnico vê a própria comissão" desligada em Configurações, ou o perfil não é técnico | Ligar a opção; o cartão mostra só os números dele (o técnico continua sem acesso ao Financeiro) |
+| OS de garantia some da lista de lucro | O custo dela foi somado na OS original do mesmo mês (spec 8.7), com a marcação "Inclui o custo da garantia" | Esperado. Se a original é de outro mês, a garantia aparece sozinha com "Garantia da OS nº X" |
+| "Lucro por serviço" não bate com o lucro de uma OS | Rateio: o lucro da OS é dividido entre os itens do orçamento aprovado na proporção do preço; itens avulsos vão para "Fora do catálogo"; OS interna/garantia (sem orçamento) não entra | Esperado; é uma divisão, não um custo por serviço |
+
 ### Financeiro — Fase A (resumo, despesas, comissões)
 
 | Sintoma | Causa | Solução |

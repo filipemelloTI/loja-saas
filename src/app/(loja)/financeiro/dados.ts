@@ -1,5 +1,12 @@
 import 'server-only'
-import { carregarResumoCom, despesasDoPeriodoCom, lucroDasVendasCom, lucroPorOSCom, periodoDoMes } from '@/lib/financeiro'
+import {
+  carregarResumoCom,
+  despesasDoPeriodoCom,
+  lucroDasVendasCom,
+  lucroPorOSCom,
+  lucroPorServicoCom,
+  periodoDoMes,
+} from '@/lib/financeiro'
 import { perfilEfetivo } from '@/lib/guarda'
 import { exigirArea } from '@/lib/sessao'
 import { criarClienteServidor } from '@/lib/supabase/servidor'
@@ -21,7 +28,8 @@ export async function carregarPainel(mes: string | undefined) {
     lucroPorOSCom(supabase, periodo),
     lucroDasVendasCom(supabase, periodo),
   ])
-  return { periodo, resumo, os, ...vendas }
+  const servicos = await lucroPorServicoCom(supabase, os)
+  return { periodo, resumo, os, servicos, ...vendas }
 }
 
 export async function carregarDespesas(mes: string | undefined) {
