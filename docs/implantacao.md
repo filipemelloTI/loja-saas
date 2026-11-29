@@ -18,7 +18,7 @@ digita senha e não publica no seu lugar — ele te guia. Faça nesta ordem:
    **senha do banco**.
 2. **Conectar o repositório ao Netlify** (New site → import do Git) — framework Next.js.
 3. No seu computador, **ligar o projeto local ao da nuvem e subir o banco**:
-   `npx supabase link` e `npx supabase db push`.
+   `npx supabase link` e `npx supabase db push --remote`.
 4. No Netlify, cadastrar as **três variáveis de ambiente** (abaixo).
 5. No Supabase, em **Authentication**: pôr a **URL do site** e as **URLs de redirecionamento**
    iguais ao domínio do Netlify, e **desligar o cadastro público** (só convite via admin).
@@ -63,7 +63,7 @@ No seu computador, na pasta do projeto:
 ```bash
 npx supabase login          # [conta sua] abre o navegador para autorizar o CLI
 npx supabase link --project-ref <ref-do-projeto>   # pede a senha do banco (passo 1)
-npx supabase db push        # aplica todas as migrações em supabase/migrations
+npx supabase db push --remote   # aplica na NUVEM todas as migrações de supabase/migrations (sem --remote vai para o banco local)
 ```
 
 O `<ref-do-projeto>` é o pedaço do Project URL (`https://<ref>.supabase.co`).
@@ -162,6 +162,7 @@ Tudo que mordeu durante a montagem. Formato do projeto: **sintoma → causa → 
 | `db push --remote` diz "Remote migration versions not found in local migrations directory" e sugere `migration repair --status reverted …` | Comando rodado na **pasta errada** (ex.: `master-iphone`), que não tem as migrações do Gestow | **Não rodar o `migration repair`** (marcaria tudo como desfeito em produção). Entrar em `loja-saas` (`cd`) e rodar de novo |
 | `db push --remote` falha em "Initialising login role…" com **502 Bad gateway** | Falha momentânea da API do Supabase, ou outro `db push` parado numa pergunta em outra aba | Fechar (Ctrl+C) o `db push` que ficou pendurado, esperar 1–2 min e rodar de novo; conferir status.supabase.com |
 | Depois de `supabase db reset` os usuários somem e só sobra o admin | O `reset` recria o banco e roda **só** `seed.sql`; usuários criados à mão pela tela se perdem | Em dev, contar só com o que está no `seed.sql` (`admin@local.test` / `admin123`). Os testes e2e **semeiam o que precisam** pela service role (`tests/e2e/global-setup.ts`), não dependem de usuário criado à mão |
+| `db push` diz **"Local database is up to date"** e a nuvem continua sem as tabelas (cadastro de cliente dá erro em produção) | No **CLI 3.x** o `db push` sem opção vai para o banco **local** (`Target: local stack (127.0.0.1:54322)`) | Para a nuvem: `npx supabase db push --remote`. Conferir com `npx supabase migration list --remote`: toda linha precisa ter número na coluna **Remote** |
 | `supabase link` / `db push` pede chave e a antiga não serve | O **CLI 3.x** mudou: autentica por `supabase login` (access token) e o `link` pede a **senha do banco**, não a chave da API | `npx supabase login` primeiro; no `link`, usar a **senha do banco** definida ao criar o projeto. As chaves `anon`/`service_role` são só para a aplicação (variáveis do Netlify), não para o `link` |
 | Em produção o seletor de plano em "Nova loja" nasce **vazio** e não dá para criar loja | O único `insert into planos` fora dos testes está no `seed.sql`, que **não** roda no `db push` | Criar o plano Completo por SQL no painel (passo 7) antes de criar a loja; admin e lojas também são criados à mão (passos 6 e 8), não automaticamente |
 
@@ -283,7 +284,7 @@ Tudo que mordeu durante a montagem. Formato do projeto: **sintoma → causa → 
 | Gatilho que "libera" gravação quando uma variável de sessão está ligada não protege nada | `set_config`/`set local` pode ser chamado por **qualquer** usuário logado | Liberar por **quem roda**: função `security definer` (roda como servidor) + gatilho que barra só `current_user in ('authenticated','anon')` |
 | Usuário de uma loja consegue pendurar item no orçamento de outra loja | O filho estava ligado ao pai por um vínculo **simples** (`orcamento_id`); a RLS confere só o `loja_id` do próprio filho | Vínculo **composto** `(pai_id, loja_id) → pai (id, loja_id)`: o filho só se liga a pai da mesma loja |
 | Formulário de um bloco não reflete o dado novo depois de salvar (ex.: valor do pagamento não vem preenchido quando a OS fica pronta) | O estado inicial do `useState` só é lido na **primeira** montagem; o `refresh()` traz dados novos mas o componente não reinicia | Dar ao bloco uma `key` com o que deve reiniciá-lo (versão do orçamento, status da OS, custo da peça) |
-| Na nuvem, a tela de OS dá erro ao abrir orçamento, peças ou pagamento | As migrações da Fase B (`20261126*`) ainda **não subiram** para o Supabase da nuvem | Depois do merge: `npx supabase link --project-ref <ref>` e `npx supabase db push` (passo 3). Conferir com `select table_name from information_schema.tables where table_name like 'os_%'` |
+| Na nuvem, a tela de OS dá erro ao abrir orçamento, peças ou pagamento | As migrações da Fase B (`20261126*`) ainda **não subiram** para o Supabase da nuvem | Depois do merge: `npx supabase link --project-ref <ref>` e `npx supabase db push --remote` (passo 3). Conferir com `select table_name from information_schema.tables where table_name like 'os_%'` |
 
 ---
 
