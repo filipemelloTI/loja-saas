@@ -233,6 +233,23 @@ textarea,
   }
 }
 
+/*
+  Rodapé de ação das telas de operação (venda, OS, entrada): total e botão principal sempre à vista,
+  presos acima da barra do celular. Sem animação.
+*/
+.rodape-acao {
+  position: sticky;
+  bottom: calc(3.5rem + env(safe-area-inset-bottom));
+  z-index: 10;
+  background: var(--superficie);
+  border-top: 1px solid var(--linha);
+  padding-block: 0.875rem;
+  box-shadow: 0 -10px 16px -14px rgb(0 0 0 / 0.25);
+}
+@media (min-width: 1024px) {
+  .rodape-acao { bottom: 0; }
+}
+
 /* Troca de tela suave (navegadores que suportam). Telas de operação marcam `data-sem-transicao`. */
 @view-transition {
   navigation: auto;

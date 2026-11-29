@@ -1,4 +1,6 @@
 import { Suspense, type ReactNode } from 'react'
+import { Aparelho } from '@/components/vitrine/Aparelho'
+import { formaCamera } from '@/lib/vitrine'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -134,6 +136,7 @@ async function Conteudo({ params }: { params: PageProps<'/servico/[id]'>['params
   return (
     <>
       <div className="flex flex-wrap items-center gap-3">
+        <Aparelho hex={null} camera={formaCamera(os.marca ?? '')} tamanho="mini" rotulo={aparelho} />
         <h1 className="font-titulo text-3xl font-bold tracking-tight">
           OS <span className="numeros">Nº {os.numero}</span>
         </h1>

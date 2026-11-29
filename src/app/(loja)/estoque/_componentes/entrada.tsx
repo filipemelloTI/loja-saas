@@ -433,11 +433,11 @@ export function FormularioEntrada({
 
       <Campo name="observacao" rotulo="Observação" opcional value={observacao} onChange={(e) => setObservacao(e.target.value)} />
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-linha pt-4">
-        <p className="text-tinta">
-          Total: <strong className="numeros text-xl">{formatarReais(total)}</strong>
+      <div className="rodape-acao flex flex-wrap items-center justify-between gap-3">
+        <p className="flex items-baseline gap-3 text-tinta">
+          Total <strong className="numeros text-3xl font-extrabold tracking-tight">{formatarReais(total)}</strong>
         </p>
-        <Botao type="submit" carregando={pendente} rotuloCarregando="Registrando…">
+        <Botao type="submit" carregando={pendente} rotuloCarregando="Registrando…" className="min-h-14 px-8 text-lg">
           Registrar entrada
         </Botao>
       </div>
