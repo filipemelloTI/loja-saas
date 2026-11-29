@@ -4,7 +4,9 @@ const igualOuSub = (rota: string, base: string) => rota === base || rota.startsW
 
 /** Decide para onde redirecionar. `null` = seguir na rota pedida. Função pura. */
 export function destinoAposLogin(ctx: Contexto | null, rotaPedida: string): string | null {
-  const publicaSempre = igualOuSub(rotaPedida, '/definir-senha') || rotaPedida.startsWith('/acompanhar/')
+  // O webhook da Datafy não tem sessão: ele mesmo confere a assinatura.
+  const publicaSempre =
+    igualOuSub(rotaPedida, '/definir-senha') || rotaPedida.startsWith('/acompanhar/') || rotaPedida === '/api/datafy'
   if (publicaSempre) return null
 
   if (!ctx) return rotaPedida === '/login' ? null : '/login'
