@@ -9,6 +9,7 @@ import { formatarReais } from '@/lib/dinheiro'
 import { formatarDataHora, formatarTelefone } from '@/lib/formatar'
 import { rotuloPagamento, textoGarantia } from '@/lib/vendas'
 import { linkWhatsApp, preencherMensagem } from '@/lib/whatsapp'
+import { CancelarVenda } from '../_componentes/cancelar'
 import { carregarVenda, mensagemVenda } from '../dados'
 
 export const metadata: Metadata = { title: 'Venda' }
@@ -75,12 +76,26 @@ async function Conteudo({ params }: Pick<Props, 'params'>) {
         <Link href={`/vendas/${venda.id}/recibo?formato=80mm`} className={classesBotao('discreto')}>
           Cupom 80 mm
         </Link>
-        {aviso && (
+        {venda.troca && (
+          <Link href={`/vendas/${venda.id}/termo-troca`} className={classesBotao('discreto')}>
+            Termo de recebimento
+          </Link>
+        )}
+        {aviso && !venda.cancelada && (
           <a href={aviso} target="_blank" rel="noopener noreferrer" className={classesBotao('discreto')}>
             Avisar no WhatsApp
           </a>
         )}
       </nav>
+
+      {venda.cancelada && (
+        <div role="status" className="rounded-lg border border-perigo bg-perigo-suave px-4 py-3 text-sobre-perigo-suave">
+          <p className="font-semibold">
+            Venda cancelada em <span className="numeros">{formatarDataHora(venda.cancelada.em)}</span>.
+          </p>
+          {venda.cancelada.motivo && <p>Motivo: {venda.cancelada.motivo}</p>}
+        </div>
+      )}
 
       <Cartao etiqueta="Quem comprou" titulo="Cliente">
         {venda.cliente ? (
@@ -147,6 +162,25 @@ async function Conteudo({ params }: Pick<Props, 'params'>) {
         )}
       </Cartao>
 
+      {venda.troca && (
+        <Cartao etiqueta="Recebido do cliente" titulo="Aparelho na troca">
+          <div className="flex flex-col gap-1 text-tinta">
+            <Link href={`/estoque/aparelhos/${venda.troca.aparelhoId}`} className="font-semibold text-marca hover:underline">
+              {venda.troca.descricao}
+            </Link>
+            <p className="numeros text-sm text-tinta-suave">
+              {[venda.troca.imei && `IMEI ${venda.troca.imei}`, venda.troca.bateria !== null && `Bateria ${venda.troca.bateria}%`]
+                .filter(Boolean)
+                .join(' · ')}
+            </p>
+            {venda.troca.estado && <p className="text-sm">Estado: {venda.troca.estado}</p>}
+            <p>
+              Valor abatido: <span className="numeros font-semibold">{formatarReais(venda.troca.valor)}</span>
+            </p>
+          </div>
+        </Cartao>
+      )}
+
       {dono && venda.lucro !== null && (
         <Cartao etiqueta="Só o Dono vê" titulo="Quanto sobrou">
           <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-tinta sm:max-w-sm">
@@ -163,6 +197,12 @@ async function Conteudo({ params }: Pick<Props, 'params'>) {
       {venda.observacao && (
         <Cartao etiqueta="Anotação" titulo="Observação">
           <p className="whitespace-pre-wrap text-tinta">{venda.observacao}</p>
+        </Cartao>
+      )}
+
+      {dono && !venda.cancelada && (
+        <Cartao etiqueta="Só o Dono" titulo="Cancelar venda">
+          <CancelarVenda vendaId={venda.id} temTroca={!!venda.troca} />
         </Cartao>
       )}
     </>

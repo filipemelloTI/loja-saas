@@ -139,4 +139,50 @@ test('vendas ponta a ponta: venda com desconto e pagamento combinado, lucro, rec
     await page.goto('/estoque')
     await expect(page.getByRole('row', { name: new RegExp(capinha) }).getByText('3', { exact: true })).toBeVisible()
   })
+
+  const imeiTroca = `86${String(run).slice(-13)}`
+  await test.step('Fase B: venda com aparelho do cliente na troca e termo de recebimento', async () => {
+    await page.goto('/vendas/nova')
+    await hidratar(page)
+    await page.getByLabel('Buscar cliente').fill(nomeCliente)
+    await page.getByRole('button', { name: 'Buscar', exact: true }).click()
+    await page.getByRole('list', { name: 'Clientes encontrados' }).getByRole('button', { name: new RegExp(nomeCliente) }).click()
+    await page.getByLabel('Do estoque').selectOption({ label: `${capinha} (3 em estoque)` })
+    await page.getByRole('button', { name: 'Incluir' }).click()
+    await page.getByRole('list', { name: 'Itens da venda' }).getByLabel('Preço (R$)').fill('30,00')
+
+    await page.getByLabel('Cliente vai dar um aparelho na troca').check()
+    await page.getByLabel(/^Marca do aparelho da troca/).fill('Samsung')
+    await page.getByLabel(/^Modelo do aparelho da troca/).fill('Galaxy A52')
+    await page.getByLabel(/^IMEI/).fill(imeiTroca)
+    await page.getByLabel(/^Estado do aparelho/).fill('Tela riscada')
+    await page.getByLabel(/^Valor da avaliação/).fill('20,00')
+    // O pagamento acompanha o que falta: 30 − 20.
+    await expect(page.getByLabel(/^Valor \(R\$\)/)).toHaveValue('10,00')
+    await page.getByRole('button', { name: 'Concluir venda' }).click()
+    await expect(page).toHaveURL(/\/vendas\/[0-9a-f-]{36}$/)
+    await expect(page.getByText('Aparelho na troca').first()).toBeVisible()
+
+    await page.getByRole('link', { name: 'Termo de recebimento' }).click()
+    const folha = page.locator('article')
+    await expect(folha).toContainText('Termo de recebimento de aparelho')
+    await expect(folha).toContainText('Galaxy A52')
+    await expect(folha).toContainText('origem lícita')
+    await page.goBack()
+  })
+
+  await test.step('Fase B: Dono cancela a venda e tudo volta', async () => {
+    await hidratar(page)
+    await page.getByLabel(/^Motivo do cancelamento/).fill('Cliente desistiu')
+    await page.getByRole('button', { name: 'Cancelar venda' }).click()
+    await page.getByRole('button', { name: 'Confirmar cancelamento' }).click()
+    await expect(page.getByText(/Venda cancelada em/)).toBeVisible({ timeout: 60_000 })
+
+    await page.goto('/estoque')
+    await expect(page.getByRole('row', { name: new RegExp(capinha) }).getByText('3', { exact: true })).toBeVisible()
+    await page.goto('/estoque?aba=aparelhos')
+    await expect(page.getByText(imeiTroca)).toHaveCount(0)
+    await page.goto('/vendas')
+    await expect(page.locator('tbody').getByText('Cancelada', { exact: true })).toBeVisible()
+  })
 })

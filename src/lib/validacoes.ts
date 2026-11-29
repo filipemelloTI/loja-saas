@@ -253,9 +253,24 @@ const pagamentoVenda = z
 
 const centavos = (v: number) => Math.round(v * 100)
 
+/** Aparelho do cliente recebido como parte do pagamento (spec 10.2). */
+export const esquemaTroca = z.object({
+  marca: z.string().trim().min(1, 'Informe a marca do aparelho da troca').max(40, 'Máximo de 40 caracteres'),
+  modelo: z.string().trim().min(1, 'Informe o modelo do aparelho da troca').max(60, 'Máximo de 60 caracteres'),
+  cor: textoOpcional,
+  armazenamento: textoOpcional,
+  imei: opcional(z.string().trim().regex(/^[0-9A-Za-z-]{6,20}$/, 'IMEI da troca inválido')),
+  bateria: z.number().int('Use um número inteiro').min(0, 'Bateria entre 0 e 100').max(100, 'Bateria entre 0 e 100').optional(),
+  estado: opcional(z.string().trim().max(500, 'Máximo de 500 caracteres')),
+  situacao: z.enum(['em_preparacao', 'disponivel']),
+  precoVenda: dinheiro.optional(),
+  valor: z.number({ message: 'Informe o valor da avaliação' }).positive('Informe o valor da avaliação do aparelho da troca.'),
+})
+
 export const esquemaVenda = z
   .object({
     clienteId: z.string().uuid('Cliente inválido').optional(),
+    troca: esquemaTroca.optional(),
     linhas: z
       .array(z.discriminatedUnion('tipo', [linhaVendaAparelho, linhaVendaItem]))
       .min(1, 'Inclua ao menos um item na venda.')
@@ -268,6 +283,16 @@ export const esquemaVenda = z
     message: 'Venda de aparelho precisa do cliente, por causa da garantia.',
     path: ['clienteId'],
   })
+  .refine((v) => !v.troca || !!v.clienteId, {
+    message: 'Troca precisa do cliente, por causa do termo de recebimento.',
+    path: ['clienteId'],
+  })
+  .refine(
+    (v) =>
+      !v.troca ||
+      centavos(v.troca.valor) <= v.linhas.reduce((s, l) => s + (l.tipo === 'item' ? l.quantidade : 1) * centavos(l.preco), 0) - centavos(v.desconto),
+    { message: 'O valor da troca passa do total da venda.', path: ['troca'] },
+  )
   .refine((v) => new Set(v.linhas.filter((l) => l.tipo === 'aparelho').map((l) => l.aparelhoId)).size === v.linhas.filter((l) => l.tipo === 'aparelho').length, {
     message: 'O mesmo aparelho está duas vezes na venda.',
     path: ['linhas'],
