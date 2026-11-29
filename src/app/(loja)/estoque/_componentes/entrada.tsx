@@ -435,7 +435,7 @@ export function FormularioEntrada({
 
       <div className="rodape-acao flex flex-wrap items-center justify-between gap-3">
         <p className="flex items-baseline gap-3 text-tinta">
-          Total <strong className="numeros text-3xl font-extrabold tracking-tight">{formatarReais(total)}</strong>
+          Total: <strong className="numeros text-3xl font-extrabold tracking-tight">{formatarReais(total)}</strong>
         </p>
         <Botao type="submit" carregando={pendente} rotuloCarregando="Registrando…" className="min-h-14 px-8 text-lg">
           Registrar entrada
