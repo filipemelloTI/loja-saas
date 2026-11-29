@@ -4,6 +4,8 @@ import { Cartao } from '@/components/ui/Cartao'
 import { TabelaResponsiva } from '@/components/ui/TabelaResponsiva'
 import { formatarReais } from '@/lib/dinheiro'
 import { formatarData } from '@/lib/formatar'
+import { formaCamera } from '@/lib/vitrine'
+import { Aparelho } from '@/components/vitrine/Aparelho'
 import { CascaFinanceiro, NavegarMes } from './_componentes/casca'
 import { carregarPainel } from './dados'
 
@@ -31,6 +33,46 @@ function Linha({ rotulo, valor, menos = false, forte = false }: { rotulo: string
   )
 }
 
+/**
+ * Entrou − custou = sobrou, em números grandes e numa barra só: a parte verde é o que ficou.
+ * A região se chama "Quanto sobrou" (o e2e e o leitor de tela procuram por ela).
+ */
+function Balanca({ entrou, sobrou, percentual }: { entrou: number; sobrou: number; percentual: number | null }) {
+  const custou = Math.round((entrou - sobrou) * 100) / 100
+  const fatia = entrou > 0 ? Math.min(Math.max(sobrou / entrou, 0), 1) : 0
+  const partes = [
+    { rotulo: 'Entrou', valor: formatarReais(entrou), classe: 'text-tinta' },
+    { rotulo: 'Custou', valor: `− ${formatarReais(custou)}`, classe: 'text-tinta-suave' },
+  ]
+  return (
+    <section aria-label="Quanto sobrou" className="realce flex flex-col gap-5 rounded-2xl border border-linha bg-superficie p-5 sm:p-7">
+      <div className="flex flex-wrap items-end gap-x-10 gap-y-4">
+        <div className="flex flex-col gap-1">
+          <h2 className="text-sm font-semibold text-tinta-suave">Quanto sobrou</h2>
+          <p className={`numeros text-5xl leading-none font-extrabold tracking-tight sm:text-6xl ${sobrou < 0 ? 'text-perigo' : 'text-tinta'}`}>
+            {formatarReais(sobrou)}
+          </p>
+          <p className="text-tinta-suave">{percentual === null ? 'Nada entrou neste mês.' : `${percentual.toLocaleString('pt-BR')}% do que entrou`}</p>
+        </div>
+        <dl className="flex gap-8 pb-1">
+          {partes.map((p) => (
+            <div key={p.rotulo} className="flex flex-col-reverse justify-end gap-1">
+              <dt className="text-sm text-tinta-suave">{p.rotulo}</dt>
+              <dd className={`numeros text-2xl font-bold ${p.classe}`}>{p.valor}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+      {entrou > 0 && (
+        <div aria-hidden className="flex h-3 overflow-hidden rounded-full bg-superficie-2">
+          <span className="h-full bg-linha-forte/50" style={{ width: `${(1 - fatia) * 100}%` }} />
+          <span className="h-full bg-marca" style={{ width: `${fatia * 100}%` }} />
+        </div>
+      )}
+    </section>
+  )
+}
+
 async function Conteudo({ searchParams }: Props) {
   const { mes } = await searchParams
   const { periodo, resumo, os, servicos, vendas, modelos } = await carregarPainel(Array.isArray(mes) ? mes[0] : mes)
@@ -40,13 +82,7 @@ async function Conteudo({ searchParams }: Props) {
     <>
       <NavegarMes base="/financeiro" rotulo={periodo.rotulo} anterior={periodo.anterior} proximo={periodo.proximo} />
 
-      <section aria-label="Quanto sobrou" className="flex flex-col gap-1 rounded-xl border border-linha bg-superficie p-6">
-        <p className="sobrancelha">Quanto sobrou</p>
-        <p className={`numeros font-titulo text-4xl font-bold ${resumo.sobrou < 0 ? 'text-perigo' : 'text-tinta'}`}>{formatarReais(resumo.sobrou)}</p>
-        <p className="text-tinta-suave">
-          {resumo.percentual === null ? 'Nada entrou neste mês.' : `${resumo.percentual.toLocaleString('pt-BR')}% do que entrou`}
-        </p>
-      </section>
+      <Balanca entrou={resumo.entrou} sobrou={resumo.sobrou} percentual={resumo.percentual} />
 
       <div className="grid gap-4 md:grid-cols-2">
         <Cartao etiqueta="Receita" titulo="Entrou">
@@ -168,7 +204,15 @@ async function Conteudo({ searchParams }: Props) {
           chave={(m) => m.modelo}
           vazio="Nenhum aparelho vendido neste mês."
           colunas={[
-            { titulo: 'Modelo', valor: (m) => m.modelo },
+            {
+              titulo: 'Modelo',
+              valor: (m) => (
+                <span className="flex items-center gap-3">
+                  <Aparelho hex={null} camera={formaCamera(m.modelo)} tamanho="mini" />
+                  {m.modelo}
+                </span>
+              ),
+            },
             { titulo: 'Vendidos', alinhar: 'direita', valor: (m) => <span className="numeros">{m.quantidade}</span> },
             { titulo: 'Receita', alinhar: 'direita', valor: (m) => <span className="numeros">{formatarReais(m.receita)}</span> },
             { titulo: 'Custo', alinhar: 'direita', valor: (m) => <span className="numeros">{formatarReais(m.custo)}</span> },

@@ -16,7 +16,7 @@ técnica de celular, no começo), que usa **no balcão, com pressa, muitas vezes
 O produto é **white-label**: o lojista vê "Gestow" e mais nada. A infraestrutura
 (Supabase, Netlify, WhatsApp/Datafy) nunca aparece para ele, em nenhum texto de tela.
 
-### Modo da interface: **Operar**
+### Modo da interface: **Operar** (com momentos de contemplação, §4.1)
 
 O visitante vem **cumprir uma tarefa**, não ser convencido nem entretido. Isso define a régua:
 
@@ -44,79 +44,60 @@ Dentro do app a marca já vive no trilho lateral / topo, então **não se repete
 
 ---
 
-## 3. Paleta
+## 3. Paleta — "vitrine"
 
-A paleta é a **"balcão"**: verde-petróleo de confiança, âmbar de sinal (o mesmo amarelo das
-etiquetas de conserto penduradas no aparelho) e cinzas levemente esverdeados.
+Neutros frios e limpos, como uma loja de aparelhos bem iluminada; **verde-petróleo** para a ação
+principal; **âmbar** de sinal (o amarelo da etiqueta de conserto); e a **vitrine**, um armário
+escuro onde os aparelhos brilham (igual nos dois temas, de propósito).
 
 **Regra absoluta: componente nenhum usa cor solta.** Nada de `bg-black`, `text-red-600`,
-`#hex` no meio do JSX. Tudo sai dos tokens de `src/app/globals.css`, que já têm versão
-clara **e** escura. Uma cor crua quebra o tema escuro e é considerada defeito.
+`#hex` no meio do JSX. Tudo sai dos tokens de `src/app/globals.css`, que têm versão clara
+**e** escura. A única exceção são as cores dos aparelhos, que vêm da tabela de `src/lib/vitrine.ts`
+e entram por `style={{ '--c': hex }}`.
 
 | Token | Para que serve |
 |---|---|
 | `papel` | fundo da página |
-| `superficie` | cartões, topo, barra inferior |
-| `superficie-2` | hover, linha zebrada, campo desabilitado |
-| `tinta` | texto principal |
-| `tinta-suave` | texto secundário, dica, legenda |
-| `linha` | bordas de cartão |
-| `linha-forte` | borda de campo (contraste suficiente) |
-| `marca` / `marca-forte` / `sobre-marca` | ação principal e seu hover |
-| `marca-suave` | fundo de item ativo, aviso de sucesso |
+| `superficie` / `superficie-2` | cartões, topo, barra inferior / hover, zebra, desabilitado |
+| `tinta` / `tinta-suave` | texto principal / secundário |
+| `linha` / `linha-forte` | borda de cartão / borda de campo (3:1) |
+| `marca` / `marca-forte` / `sobre-marca` / `marca-suave` | ação principal, hover, texto sobre ela, fundo de sucesso |
 | `sinal` / `sinal-suave` | âmbar: atenção, faixa de modo suporte |
-| `perigo` / `perigo-suave` | erro, ação destrutiva, asterisco de obrigatório |
-| `trilho` / `sobre-trilho` / `trilho-ativo` | barra lateral no computador |
+| `perigo` / `perigo-suave` | erro, ação destrutiva |
+| `trilho` / `sobre-trilho` / `trilho-ativo` / `sobre-trilho-ativo` / `trilho-hover` | barra lateral clara; item atual em pílula escura (clara no tema escuro) |
+| `vitrine` / `vitrine-2` / `sobre-vitrine` / `sobre-vitrine-suave` | o armário escuro e o texto sobre ele |
+| `poeira` / `saindo` (+ `sobre-*`) | etiqueta "parado há N dias" / "último", "saindo bem" |
+| `cel-sem-cor` | aparelho cuja cor não está na tabela (o nome vai escrito) |
 | `foco` | anel de foco do teclado |
-| `folha` / `sobre-folha` / `folha-suave` / `folha-linha` | documento impresso (termo, comprovante): papel claro **nos dois temas**, de propósito |
+| `folha` / `sobre-folha` / `folha-suave` / `folha-linha` | documento impresso: papel claro **nos dois temas** |
 
-Cada token tem par claro/escuro definido em `:root` e em `@media (prefers-color-scheme: dark)`.
-**Ao criar um token novo, defina os dois.**
+**Ao criar um token novo, defina os dois temas.**
 
 ---
 
-## 4. Tipografia — três vozes
-
-O sistema fala em três vozes. É isso, mais que qualquer efeito, que dá ar de instrumento
-profissional em vez de formulário genérico. **Use as três** — uma tela só com a fonte de
-texto fica sem relevo.
+## 4. Tipografia — uma família, peso faz a hierarquia
 
 | Voz | Fonte | Uso |
 |---|---|---|
-| **Título** | Bricolage Grotesque (`font-titulo`) | `h1`, `h2`, título de cartão, marca, **e os números** |
-| **Texto** | Figtree (`font-sans`, padrão) | corpo, descrição, rótulo de campo |
-| **Mono** | JetBrains Mono (`font-mono`) | sobrancelha, cabeçalho de tabela, chip, código |
+| **Texto e títulos** | Schibsted Grotesk (`font-sans` e `font-titulo`) | tudo: títulos em 700–800 com `tracking-tight`, corpo em 400–500 |
+| **Código** | JetBrains Mono (`font-mono`) | só IMEI, nº de série, código — nunca rótulo |
 
-- Corpo de texto em `text-base` (16px). **Nunca** diminua campo de formulário abaixo de 16px:
-  no iPhone, fonte menor que isso faz a tela dar zoom sozinha ao focar o campo.
-- A mono é para **rótulo**, nunca para texto corrido.
-
-### 4.1 `.sobrancelha` — o rótulo que organiza tudo
-
-Mono, 11px, caixa-alta, `letter-spacing: .14em`, cor `tinta-suave`. Usada em:
-cabeçalho de tabela, nome de campo no cartão do celular, rótulo de seção,
-rótulo de indicador, subtítulo da marca no topo.
-
-```tsx
-<Sobrancelha>Ir para</Sobrancelha>        {/* solta */}
-<Cartao etiqueta="Hoje" titulo="Avisos">  {/* dentro do cartão */}
-```
-
-Ela **separa o rótulo do dado sem competir com ele**. Antes de escrever um rótulo cinza
-qualquer, pergunte se não é uma sobrancelha.
-
-### 4.2 `.numeros` — todo número que vale uma olhada
-
-Dinheiro, quantidade, nº de OS, IMEI, data. Usa a **fonte de título**, tabular e com
-leve aperto. Colunas de números alinham e leem como painel de instrumento.
-
-```tsx
-<span className="numeros">R$ 1.240,00</span>
-```
-
-Na `TabelaResponsiva`, a coluna com `alinhar: 'direita'` já recebe `.numeros` sozinha.
+- Corpo em `text-base` (16px). **Nunca** campo abaixo de 16px (o iPhone dá zoom sozinho).
+- **`.sobrancelha`**: rótulo pequeno (13px, peso 600, `tinta-suave`) em **caixa normal**. Separa o
+  rótulo do dado sem gritar. Nada de caixa-alta espaçada.
+- **`.numeros`**: dinheiro, quantidade, nº de OS. **Não** use `tabular-nums` nesta fonte: na
+  Schibsted os algarismos já têm largura igual e o `tnum` alarga ponto e vírgula ("11 . 000").
+- Número de topo (Início, Financeiro) é grande e sem centavos quando é para ler de longe; o valor
+  exato fica nas tabelas.
 
 ---
+
+## 4.1 Contemplar × operar
+
+| Telas | Regra |
+|---|---|
+| **Contemplação** — Início, Financeiro, Estoque (consulta) | Aqui mora o encanto: vitrine, destaque 3D, contador que rola uma vez. |
+| **Operação** — nova venda, abrir OS, entrada no estoque | Nenhuma animação. Total em número grande e ação principal em `.rodape-acao` (rodapé fixo acima da barra do celular). |
 
 ## 5. Componentes
 
@@ -164,6 +145,20 @@ decoração: é o que impede a tela de parecer um papel chapado. Já vem no `bod
 
 Regra dura: **indicador mostra número real**. Se o dado ainda não existe, não coloque o
 indicador na tela — número inventado em painel é pior que painel vazio.
+
+---
+
+### 5.3 Vitrine (`src/components/vitrine/`, estilos em `src/app/vitrine.css`)
+
+| Componente | Quando usar |
+|---|---|
+| `Aparelho` | aparelho desenhado de costas, na cor real; `parado` dessatura e põe poeira; `tamanho="mini"` em tabela e cabeçalho |
+| `Prateleira` | um nicho por modelo, dentro de `.vitrine`; rola de lado no celular |
+| `Palco3D` | **só no Início**: destaque do mês girando (CSS 3D). Não repita em outra tela |
+| `Contador` | número que rola uma vez ao abrir; leitor de tela ouve o texto inteiro |
+
+Lógica (agrupar, cor por nome, destaque, luz da hora) fica em `src/lib/vitrine.ts`, com teste.
+Toda animação da vitrine para com "reduzir movimento".
 
 ---
 
@@ -280,7 +275,7 @@ Não é enfeite: o lojista usa no celular, com uma mão, às vezes com a tela tr
 Antes de dar um módulo por pronto:
 
 - [ ] Nenhuma cor crua — só tokens (`text-white` e `bg-black` contam como cor crua).
-- [ ] As três vozes tipográficas aparecem: título, texto e **mono** (§4).
+- [ ] Hierarquia por peso e tamanho; mono só em código (§4).
 - [ ] Rótulos de tabela/seção são sobrancelha; números usam `.numeros`.
 - [ ] Cartões, tabelas e indicadores levam `.realce`.
 - [ ] Toda ação que espera servidor tem estado de carregando (§6.1).

@@ -187,8 +187,8 @@ export function FormularioOS({
         </section>
 
         <Retorno msg={msg} />
-        <div>
-          <Botao type="submit" carregando={pendente || navegando} rotuloCarregando="Abrindo OS…">
+        <div className="rodape-acao">
+          <Botao type="submit" carregando={pendente || navegando} rotuloCarregando="Abrindo OS…" className="min-h-14 w-full px-8 text-lg sm:w-auto">
             Abrir OS
           </Botao>
         </div>

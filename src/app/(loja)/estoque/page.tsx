@@ -1,6 +1,8 @@
 import { Suspense } from 'react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { Prateleira } from '@/components/vitrine/Prateleira'
+import { montarVitrine } from '@/lib/vitrine'
 import { AreaProtegida } from '@/components/AreaProtegida'
 import { classesBotao, Roda } from '@/components/ui/Botao'
 import { parado, repor } from '@/lib/estoque'
@@ -86,6 +88,11 @@ async function Conteudo({ searchParams }: Props) {
       {aba !== 'movimentos' && <Busca aba={aba} q={q} />}
 
       {aba === 'itens' && <ListaItens itens={itensFiltrados} dono={dono} podeGravar={podeGravar} filtrado={!!q} />}
+      {aba === 'aparelhos' && aparelhosFiltrados.some((x) => x.situacao === 'disponivel') && (
+        <section aria-label="Vitrine dos aparelhos à venda" className="vitrine px-3 pt-4 sm:px-4">
+          <Prateleira nichos={montarVitrine(aparelhosFiltrados)} />
+        </section>
+      )}
       {aba === 'aparelhos' && <ListaAparelhos aparelhos={aparelhosFiltrados} dono={dono} podeGravar={podeGravar} filtrado={!!q} />}
       {aba === 'movimentos' && <Movimentos dono={dono} />}
     </>

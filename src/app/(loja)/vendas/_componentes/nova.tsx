@@ -307,14 +307,14 @@ export function NovaVenda({ vendaveis, formas }: { vendaveis: Vendavel[]; formas
 
       <Campo name="observacao" rotulo="Observação" opcional value={observacao} onChange={(e) => setObservacao(e.target.value)} />
 
-      <div className="flex flex-col gap-3 border-t border-linha pt-4">
-        <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-tinta sm:max-w-sm">
+      <div className="rodape-acao flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
+        <dl className="grid grid-cols-[auto_1fr] items-baseline gap-x-6 gap-y-1 text-tinta sm:min-w-72">
           <dt className="text-tinta-suave">Subtotal</dt>
           <dd className="numeros text-right">{formatarReais(subtotal)}</dd>
           <dt className="text-tinta-suave">Desconto</dt>
           <dd className="numeros text-right">{formatarReais(valorOuZero(desconto))}</dd>
           <dt className="font-semibold">Total</dt>
-          <dd className="numeros text-right text-xl font-bold">{formatarReais(total)}</dd>
+          <dd className="numeros text-right text-3xl leading-tight font-extrabold tracking-tight">{formatarReais(total)}</dd>
           {troca && (
             <>
               <dt className="text-tinta-suave">Aparelho na troca</dt>
@@ -323,10 +323,10 @@ export function NovaVenda({ vendaveis, formas }: { vendaveis: Vendavel[]; formas
           )}
         </dl>
         {linhas.length > 0 && saldo !== 0 && (
-          <p className="text-sobre-sinal-suave">{saldo > 0 ? `Falta receber ${formatarReais(saldo)}.` : `Os pagamentos passam do total em ${formatarReais(-saldo)}.`}</p>
+          <p className="text-sobre-sinal-suave sm:order-last sm:basis-full">{saldo > 0 ? `Falta receber ${formatarReais(saldo)}.` : `Os pagamentos passam do total em ${formatarReais(-saldo)}.`}</p>
         )}
         <div>
-          <Botao type="submit" carregando={pendente} rotuloCarregando="Registrando…" disabled={linhas.length === 0}>
+          <Botao type="submit" carregando={pendente} rotuloCarregando="Registrando…" disabled={linhas.length === 0} className="min-h-14 w-full px-8 text-lg sm:w-auto">
             Concluir venda
           </Botao>
         </div>
