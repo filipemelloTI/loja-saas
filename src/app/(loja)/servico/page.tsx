@@ -4,6 +4,8 @@ import { AreaProtegida } from '@/components/AreaProtegida'
 import { classesBotao, Roda } from '@/components/ui/Botao'
 import Link from 'next/link'
 import { ROTULO_STATUS, type StatusOS } from '@/lib/os-status'
+import { montarBancada } from '@/lib/bancada'
+import { Bancada } from './_componentes/bancada'
 import { ListaOS } from './_componentes/lista'
 import { listarOS } from './dados'
 
@@ -55,6 +57,7 @@ async function Conteudo({ searchParams }: { searchParams: Busca }) {
           Garantias
         </Link>
       </div>
+      {!filtro && ordens.some((o) => o.status !== 'entregue' && o.status !== 'devolvido') && <Bancada colunas={montarBancada(ordens)} />}
       <ListaOS ordens={ordens} filtro={filtro} somenteLeitura={somenteLeitura} />
     </>
   )

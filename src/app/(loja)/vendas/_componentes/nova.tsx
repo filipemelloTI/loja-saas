@@ -48,12 +48,16 @@ const TROCA_VAZIA: Troca = {
 }
 let proxima = 1
 
-export function NovaVenda({ vendaveis, formas }: { vendaveis: Vendavel[]; formas: string[] }) {
+export function NovaVenda({ vendaveis, formas, aparelhoInicial }: { vendaveis: Vendavel[]; formas: string[]; aparelhoInicial?: string }) {
   const router = useRouter()
   const base = useId()
   const [cliente, setCliente] = useState<ClienteResumo | null>(null)
   const [escolha, setEscolha] = useState('')
-  const [linhas, setLinhas] = useState<Linha[]>([])
+  const [linhas, setLinhas] = useState<Linha[]>(() => {
+    // Vindo de "Vender este" na vitrine: o aparelho já entra na lista, se ainda estiver à venda.
+    const v = aparelhoInicial ? vendaveis.find((x) => x.id === aparelhoInicial && x.tipo === 'aparelho') : undefined
+    return v ? [{ chave: proxima++, vendavel: v, quantidade: '1', preco: paraTexto(v.precoVenda) }] : []
+  })
   const [desconto, setDesconto] = useState('')
   const [pagamentos, setPagamentos] = useState<Pagamento[]>([{ chave: proxima++, forma: formas[0] ?? 'pix', parcelas: '1', valor: '' }])
   const [tocado, setTocado] = useState(false)
