@@ -5,6 +5,8 @@ import { classesBotao, Roda } from '@/components/ui/Botao'
 import Link from 'next/link'
 import { ROTULO_STATUS, type StatusOS } from '@/lib/os-status'
 import { montarBancada } from '@/lib/bancada'
+import { perfilEfetivo } from '@/lib/guarda'
+import { contextoAtual } from '@/lib/sessao'
 import { Bancada } from './_componentes/bancada'
 import { ListaOS } from './_componentes/lista'
 import { listarOS } from './dados'
@@ -44,7 +46,8 @@ async function Conteudo({ searchParams }: { searchParams: Busca }) {
   const bruto = Array.isArray(estado) ? estado[0] : estado
   // Valor desconhecido na URL vale como "todas": nunca vira filtro no banco.
   const filtro = bruto && Object.hasOwn(ROTULO_STATUS, bruto) ? (bruto as StatusOS) : undefined
-  const { ordens, somenteLeitura } = await listarOS(filtro)
+  const [{ ordens, somenteLeitura }, ctx] = await Promise.all([listarOS(filtro), contextoAtual()])
+  const perfil = ctx ? perfilEfetivo(ctx) : null
   return (
     <>
       <div className="flex flex-wrap gap-2">
@@ -57,7 +60,7 @@ async function Conteudo({ searchParams }: { searchParams: Busca }) {
           Garantias
         </Link>
       </div>
-      {!filtro && ordens.some((o) => o.status !== 'entregue' && o.status !== 'devolvido') && <Bancada colunas={montarBancada(ordens)} />}
+      {!filtro && ordens.some((o) => o.status !== 'entregue' && o.status !== 'devolvido') && <Bancada colunas={montarBancada(ordens)} perfil={perfil} somenteLeitura={somenteLeitura} />}
       <ListaOS ordens={ordens} filtro={filtro} somenteLeitura={somenteLeitura} />
     </>
   )

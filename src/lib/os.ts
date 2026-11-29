@@ -184,6 +184,8 @@ export type ResumoOS = {
   modelo: string | null
   status: StatusOS
   interna: boolean
+  /** OS aberta como garantia de outra: as etapas do orçamento saem pelo botão, como na interna. */
+  deGarantia: boolean
   clienteNome: string | null
   previsaoEntrega: string | null
   criadoEm: string
@@ -251,7 +253,7 @@ async function nomesDosClientes(supabase: SupabaseClient, ids: string[]): Promis
 export async function listarOSCom(deps: Pick<Dependencias, 'supabase'>, status?: StatusOS): Promise<ResumoOS[]> {
   let consulta = deps.supabase
     .from('ordens_servico')
-    .select('id, numero, aparelho_tipo, marca, modelo, status, interna, cliente_id, previsao_entrega, criado_em')
+    .select('id, numero, aparelho_tipo, marca, modelo, status, interna, garantia_de, cliente_id, previsao_entrega, criado_em')
   if (status) consulta = consulta.eq('status', status)
   const { data, error } = await consulta.order('criado_em', { ascending: false }).limit(200)
   if (error) {
@@ -271,6 +273,7 @@ export async function listarOSCom(deps: Pick<Dependencias, 'supabase'>, status?:
     modelo: o.modelo as string | null,
     status: o.status as StatusOS,
     interna: o.interna as boolean,
+    deGarantia: !!o.garantia_de,
     clienteNome: nomes.get(o.cliente_id as string) ?? null,
     previsaoEntrega: o.previsao_entrega as string | null,
     criadoEm: o.criado_em as string,
