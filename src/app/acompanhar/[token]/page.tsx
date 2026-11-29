@@ -10,6 +10,9 @@ import { formatarData, formatarDataHora, formatarDataISO, formatarTelefone } fro
 import { ROTULO_STATUS } from '@/lib/os-status'
 import { criarClienteAdmin } from '@/lib/supabase/admin'
 import { criarClienteAnonimo } from '@/lib/supabase/anonimo'
+import { Aparelho } from '@/components/vitrine/Aparelho'
+import { FRASE_STATUS, jornada, prontoParaRetirar } from '@/lib/jornada'
+import { formaCamera } from '@/lib/vitrine'
 import { RespostaOrcamento } from './resposta'
 
 // Página do cliente da loja: o nome é o da loja, nunca o do sistema, e não vai para buscadores.
@@ -56,8 +59,48 @@ async function Conteudo({ params }: { params: PageProps<'/acompanhar/[token]'>['
   return <Tela a={a} token={token} logo={logo} />
 }
 
-function Tela({ a, token, logo }: { a: Acompanhamento; token: string; logo: string | null }) {
+/**
+ * Abertura da página do cliente: o aparelho dele desenhado na vitrine escura, uma frase simples de
+ * onde o conserto está e a linha de etapas. Quando dá para retirar, a luz fica verde.
+ */
+function Abertura({ a }: { a: Acompanhamento }) {
   const status = ROTULO_STATUS[a.os.status]
+  const pronto = prontoParaRetirar(a.os.status)
+  const etapas = jornada(a.os.status)
+  return (
+    <section aria-label="Seu conserto" className="vitrine flex flex-col gap-5 p-5 sm:p-6" data-luz={pronto ? 'pronto' : undefined}>
+      <div className="flex items-center gap-5">
+        <div className="acomp-palco" aria-hidden>
+          <Aparelho hex={null} camera={formaCamera(a.os.aparelho)} tamanho="alto" />
+        </div>
+        <div className="flex min-w-0 flex-col gap-1.5">
+          {a.cliente && <p className="text-sobre-vitrine-suave">Olá, {a.cliente}!</p>}
+          <h1 className="text-3xl font-extrabold tracking-tight">
+            OS <span className="numeros">Nº {a.os.numero}</span>
+          </h1>
+          <p className="text-sobre-vitrine-suave">{a.os.aparelho}</p>
+          <span className={pronto ? 'selo-saindo self-start' : 'selo-poeira self-start'}>{status?.rotulo ?? 'Em andamento'}</span>
+        </div>
+      </div>
+      <p className="text-xl leading-snug font-bold text-balance">{FRASE_STATUS[a.os.status]}</p>
+      {a.os.previsaoEntrega && !a.os.encerradaEm && (
+        <p className="-mt-3 text-sm text-sobre-vitrine-suave">
+          Previsão: <span className="numeros">{formatarDataISO(a.os.previsaoEntrega)}</span>
+        </p>
+      )}
+      <ol aria-label="Etapas do conserto" className="jornada">
+        {etapas.map((e) => (
+          <li key={e.rotulo} data-estado={e.estado} aria-current={e.estado === 'atual' ? 'step' : undefined}>
+            <span className="jornada-ponto" aria-hidden />
+            <span className="jornada-rotulo">{e.rotulo}</span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  )
+}
+
+function Tela({ a, token, logo }: { a: Acompanhamento; token: string; logo: string | null }) {
   const orc = a.orcamento
 
   return (
@@ -70,21 +113,7 @@ function Tela({ a, token, logo }: { a: Acompanhamento; token: string; logo: stri
         <p className="font-titulo text-2xl font-bold tracking-tight text-tinta">{a.loja.nome}</p>
       </header>
 
-      <section className="flex flex-col gap-2">
-        {a.cliente && <p className="text-tinta-suave">Olá, {a.cliente}!</p>}
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="font-titulo text-3xl font-bold tracking-tight">
-            OS <span className="numeros">Nº {a.os.numero}</span>
-          </h1>
-          <Selo tom={status?.tom}>{status?.rotulo ?? 'Em andamento'}</Selo>
-        </div>
-        <p className="text-tinta">{a.os.aparelho}</p>
-        {a.os.previsaoEntrega && !a.os.encerradaEm && (
-          <p className="text-sm text-tinta-suave">
-            Previsão: <span className="numeros">{formatarDataISO(a.os.previsaoEntrega)}</span>
-          </p>
-        )}
-      </section>
+      <Abertura a={a} />
 
       {orc && (
         <Cartao etiqueta={`Versão ${orc.versao}`} titulo="Orçamento">

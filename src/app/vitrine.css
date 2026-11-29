@@ -185,6 +185,43 @@ a.nicho-link:hover .cel { transform: translateY(-4px); }
   animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
+/* ---------- página do cliente (acompanhamento) ---------- */
+.vitrine[data-luz='pronto'] { --luz: 111 224 189; }
+.acomp-palco {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 96px;
+  height: 128px;
+}
+.acomp-palco::before {
+  content: '';
+  position: absolute;
+  inset: -20px -30px;
+  background: radial-gradient(ellipse 50% 60% at 50% 30%, rgb(var(--luz) / 0.3), transparent 70%);
+}
+.acomp-palco .cel { --c: #5d6672; }
+.vitrine[data-luz='pronto'] .acomp-palco::before { animation: acender 1.2s ease-out both; }
+.jornada { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.jornada li { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+.jornada li:not(:first-child)::before {
+  content: '';
+  position: absolute;
+  top: 6px;
+  right: calc(50% + 9px);
+  width: calc(100% - 14px);
+  height: 2px;
+  background: rgb(255 255 255 / 0.15);
+}
+.jornada li[data-estado='feita']::before,
+.jornada li[data-estado='atual']::before { background: var(--saindo); }
+.jornada-ponto { width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgb(255 255 255 / 0.3); background: var(--vitrine); }
+.jornada li[data-estado='feita'] .jornada-ponto { background: var(--saindo); border-color: var(--saindo); }
+.jornada li[data-estado='atual'] .jornada-ponto { border-color: var(--saindo); box-shadow: 0 0 0 4px rgb(111 224 189 / 0.25); }
+.jornada-rotulo { font-size: 12px; line-height: 1.25; color: var(--sobre-vitrine-suave); }
+.jornada li[data-estado='atual'] .jornada-rotulo { color: var(--sobre-vitrine); font-weight: 700; }
+
 /* ---------- palco do destaque (3D) ---------- */
 .vitrine-divisa { border-color: rgb(255 255 255 / 0.1); }
 .palco { position: relative; display: flex; flex-direction: column; align-items: center; }

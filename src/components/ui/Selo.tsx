@@ -18,7 +18,7 @@ export function Selo({ tom = 'neutro', children }: { tom?: TomSelo; children: Re
     <span
       className={
         'inline-flex items-center whitespace-nowrap rounded-full border px-2.5 py-0.5 ' +
-        'font-mono text-xs font-medium uppercase tracking-wider ' +
+        'text-[13px] leading-5 font-semibold ' +
         TONS[tom]
       }
     >
