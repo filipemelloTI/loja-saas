@@ -7,6 +7,8 @@ import { perfilEfetivo } from '@/lib/guarda'
 import { itensMenu } from '@/lib/menu'
 import { Roda } from '@/components/ui/Botao'
 import { carregarAvisosCom, type Aviso } from '@/lib/avisos'
+import { formatarReais } from '@/lib/dinheiro'
+import { minhaComissaoCom, periodoDoMes } from '@/lib/financeiro'
 import { criarClienteServidor } from '@/lib/supabase/servidor'
 
 export default function Inicio() {
@@ -29,6 +31,10 @@ export default function Inicio() {
           <ListaAvisos />
         </Suspense>
       </Cartao>
+
+      <Suspense fallback={null}>
+        <MinhaComissao />
+      </Suspense>
 
       <Suspense fallback={null}>
         <Atalhos />
@@ -77,6 +83,39 @@ async function ListaAvisos() {
         </li>
       ))}
     </ul>
+  )
+}
+
+/** Comissão do próprio técnico no mês, quando o Dono liga a opção (spec §12). */
+async function MinhaComissao() {
+  const ctx = await contextoAtual()
+  const perfil = ctx ? perfilEfetivo(ctx) : null
+  if (!ctx?.loja || perfil !== 'tecnico') return null
+  const periodo = periodoDoMes(undefined)
+  const c = await minhaComissaoCom(await criarClienteServidor(), periodo)
+  if (!c) return null
+  return (
+    <Cartao etiqueta={periodo.rotulo} titulo="Sua comissão">
+      <dl className="grid grid-cols-3 gap-4">
+        {(
+          [
+            ['Ganhou no mês', c.ganhou],
+            ['Recebeu no mês', c.pago],
+            ['A receber', c.saldo],
+          ] as const
+        ).map(([rotulo, valor]) => (
+          <div key={rotulo} className="flex flex-col gap-0.5">
+            <dt className="sobrancelha">{rotulo}</dt>
+            <dd className="numeros text-xl font-semibold text-tinta">{formatarReais(valor)}</dd>
+          </div>
+        ))}
+      </dl>
+      {c.os.length > 0 && (
+        <p className="mt-3 text-sm text-tinta-suave">
+          OS do mês: {c.os.map((o) => `nº ${o.numero} (${formatarReais(o.comissao)})`).join(', ')}
+        </p>
+      )}
+    </Cartao>
   )
 }
 

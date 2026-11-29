@@ -254,3 +254,24 @@ export async function pagarComissaoCom(
   })
   return error ? erroDoBanco(error) : { ok: true }
 }
+
+// Comissão do próprio técnico (só com a opção ligada pelo Dono) ------------------------
+
+export type MinhaComissao = {
+  ganhou: number
+  pago: number
+  saldo: number
+  os: { numero: number; comissao: number; data: string }[]
+}
+
+export async function minhaComissaoCom(supabase: SupabaseClient, p: Periodo): Promise<MinhaComissao | null> {
+  const { data, error } = await supabase.rpc('minha_comissao', { p_inicio: p.inicio, p_fim: p.fim })
+  if (error || !data) return null
+  const j = data as Record<string, unknown>
+  return {
+    ganhou: n(j.ganhou_periodo),
+    pago: n(j.pago_periodo),
+    saldo: n(j.saldo),
+    os: ((j.os ?? []) as Record<string, unknown>[]).map((o) => ({ numero: Number(o.numero), comissao: n(o.comissao), data: o.fechado_em as string })),
+  }
+}
