@@ -187,6 +187,17 @@ Tudo que mordeu durante a montagem. Formato do projeto: **sintoma → causa → 
 | `getByRole('region', { name: 'Quanto sobrou' })` não acha o bloco | O `Cartao` é uma `<section>` **sem nome acessível**, então não vira "region" | Localizar pela seção que contém o título: `page.locator('section').filter({ has: page.getByRole('heading', { name: '…' }) })` |
 | Teste de banco (pgTAP) que passava começa a falhar depois de rodar o e2e ou de testar na mão | O teste **conta linhas do banco inteiro** (`count(*)` fora da sessão de um usuário) e pega dados reais deixados pelo e2e | Todo `count`/`update` feito como servidor no teste filtra pela loja ou OS **criada no próprio teste** |
 
+### Financeiro — Fase A (resumo, despesas, comissões)
+
+| Sintoma | Causa | Solução |
+|---|---|---|
+| O "sobrou" não bate com o caixa | É por competência: OS conta na entrega, venda na data da venda, compras não viram custo até o item ser vendido/usado | Esperado. As compras do mês aparecem à parte no cartão "Custou" |
+| Venda cancelada continua no mês | — | Não continua: venda cancelada sai do resumo e do lucro |
+| OS entregue tarde da noite cai no mês errado | Datas são do fuso de São Paulo (UTC−3) | Esperado que conte no dia de Brasília; o teste de banco cobre 23h30 do último dia |
+| Técnico não aparece em Comissões | Só aparece quem já teve comissão (OS entregue com técnico e % de comissão em Configurações → Usuários) | Configurar a % do técnico; comissão é congelada na entrega da OS |
+| "O pagamento passa do saldo de comissão" | Pagamento maior que o devido acumulado menos o já pago | Pagar no máximo o saldo mostrado |
+| Lucro por serviço do catálogo não aparece | Fora desta fase: uma OS com vários serviços precisa de regra de rateio | Fase B do Financeiro |
+
 ### Fornecedores — Fase A (listas coladas, DePara, matriz)
 
 | Sintoma | Causa | Solução |
