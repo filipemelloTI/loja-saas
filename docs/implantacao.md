@@ -4,12 +4,50 @@ Como colocar a plataforma no ar (Supabase na nuvem + Netlify) e criar a primeira
 de verdade. O produto é white-label: o cliente (o cunhado) só vê o WhatsApp e o painel
 da loja; ele não sabe nem precisa saber da infraestrutura.
 
-A fundação já foi testada ponta a ponta localmente (`npm run test:e2e`): admin cria
-loja → Dono define senha → menu certo por plano e por perfil. Falta só publicar.
+Todos os módulos da spec têm a primeira fase pronta e testada ponta a ponta localmente
+(`npm run test:e2e`): Configurações, Clientes, Serviço, Estoque, Vendas, Fornecedores,
+Financeiro e os avisos da tela inicial.
 
 ---
 
-## O que falta (passos do Filipe)
+## Lançamento dos módulos (checklist)
+
+A fundação já está no ar (passos 1–8 abaixo, feitos uma vez). Para liberar os módulos:
+
+1. **Merge dos PRs na ordem** em que foram empilhados (cada um aponta para o anterior e
+   passa a apontar para o `main` sozinho quando o anterior entra).
+2. **Banco**: na pasta `loja-saas`, `npx supabase db push --remote` e escolher **Yes**.
+   Rodar de novo até aparecer "Remote database is up to date".
+3. **Netlify**: conferir `NEXT_PUBLIC_SITE_URL` (sem ela o link de acompanhamento do
+   cliente fica de fora) e esperar o deploy do `main` terminar.
+4. **Loja**: no painel da plataforma, conferir que a loja tem os módulos ligados
+   (Serviço, Estoque, Vendas, Fornecedores, Financeiro). Vendas exige Estoque.
+5. **Segurança**: trocar a senha do banco (Project Settings → Database) se ela já apareceu
+   em histórico de terminal, chat ou print.
+6. **Teste geral** no site publicado, com o perfil Dono e com um técnico/atendente.
+
+### Listas dos fornecedores pelo WhatsApp (Datafy)
+
+Uma vez por loja que usa o módulo Fornecedores:
+
+1. **Netlify**: criar a variável `DATAFY_WEBHOOK_SECRET` com um texto longo e aleatório
+   (ex.: gerado por um gerenciador de senhas) e fazer novo deploy. Se a Datafy pedir
+   verificação do webhook por token, criar também `DATAFY_VERIFY_TOKEN`.
+2. **Datafy**: no número da loja, apontar o webhook para `https://<seu-site>/api/datafy` e
+   usar **o mesmo segredo** do passo 1 para a assinatura (`x-datafy-signature-256`).
+3. **Painel da plataforma** → a loja → "Listas de fornecedores pelo WhatsApp": colar o
+   **phone number ID** que a Datafy mostra para o número.
+4. **Na loja** (Dono): cadastrar os fornecedores com os **telefones de WhatsApp** de onde as
+   listas saem (ou importar a planilha antiga em Fornecedores → Importar planilha).
+5. Pedir a um fornecedor que mande a lista; ela aparece em Fornecedores → Listas e erros e
+   na matriz em segundos.
+
+Regras que valem sempre: só mensagens de **fornecedores cadastrados e ativos** são lidas;
+qualquer outra conversa é descartada **sem gravar nada**; o sistema **nunca envia** mensagem.
+
+---
+
+## O que foi feito na publicação da fundação (passos do Filipe)
 
 Estes passos usam **suas** contas e senhas. O executor (Claude) **não** cria conta, não
 digita senha e não publica no seu lugar — ele te guia. Faça nesta ordem:
@@ -18,7 +56,7 @@ digita senha e não publica no seu lugar — ele te guia. Faça nesta ordem:
    **senha do banco**.
 2. **Conectar o repositório ao Netlify** (New site → import do Git) — framework Next.js.
 3. No seu computador, **ligar o projeto local ao da nuvem e subir o banco**:
-   `npx supabase link` e `npx supabase db push`.
+   `npx supabase link` e `npx supabase db push --remote`.
 4. No Netlify, cadastrar as **três variáveis de ambiente** (abaixo).
 5. No Supabase, em **Authentication**: pôr a **URL do site** e as **URLs de redirecionamento**
    iguais ao domínio do Netlify, e **desligar o cadastro público** (só convite via admin).
@@ -63,7 +101,7 @@ No seu computador, na pasta do projeto:
 ```bash
 npx supabase login          # [conta sua] abre o navegador para autorizar o CLI
 npx supabase link --project-ref <ref-do-projeto>   # pede a senha do banco (passo 1)
-npx supabase db push        # aplica todas as migrações em supabase/migrations
+npx supabase db push --remote   # aplica na NUVEM todas as migrações de supabase/migrations (sem --remote vai para o banco local)
 ```
 
 O `<ref-do-projeto>` é o pedaço do Project URL (`https://<ref>.supabase.co`).
@@ -159,7 +197,10 @@ Tudo que mordeu durante a montagem. Formato do projeto: **sintoma → causa → 
 
 | Sintoma | Causa | Solução |
 |---|---|---|
+| `db push --remote` diz "Remote migration versions not found in local migrations directory" e sugere `migration repair --status reverted …` | Comando rodado na **pasta errada** (ex.: `master-iphone`), que não tem as migrações do Gestow | **Não rodar o `migration repair`** (marcaria tudo como desfeito em produção). Entrar em `loja-saas` (`cd`) e rodar de novo |
+| `db push --remote` falha em "Initialising login role…" com **502 Bad gateway** | Falha momentânea da API do Supabase, ou outro `db push` parado numa pergunta em outra aba | Fechar (Ctrl+C) o `db push` que ficou pendurado, esperar 1–2 min e rodar de novo; conferir status.supabase.com |
 | Depois de `supabase db reset` os usuários somem e só sobra o admin | O `reset` recria o banco e roda **só** `seed.sql`; usuários criados à mão pela tela se perdem | Em dev, contar só com o que está no `seed.sql` (`admin@local.test` / `admin123`). Os testes e2e **semeiam o que precisam** pela service role (`tests/e2e/global-setup.ts`), não dependem de usuário criado à mão |
+| `db push` diz **"Local database is up to date"** e a nuvem continua sem as tabelas (cadastro de cliente dá erro em produção) | No **CLI 3.x** o `db push` sem opção vai para o banco **local** (`Target: local stack (127.0.0.1:54322)`) | Para a nuvem: `npx supabase db push --remote`. Conferir com `npx supabase migration list --remote`: toda linha precisa ter número na coluna **Remote** |
 | `supabase link` / `db push` pede chave e a antiga não serve | O **CLI 3.x** mudou: autentica por `supabase login` (access token) e o `link` pede a **senha do banco**, não a chave da API | `npx supabase login` primeiro; no `link`, usar a **senha do banco** definida ao criar o projeto. As chaves `anon`/`service_role` são só para a aplicação (variáveis do Netlify), não para o `link` |
 | Em produção o seletor de plano em "Nova loja" nasce **vazio** e não dá para criar loja | O único `insert into planos` fora dos testes está no `seed.sql`, que **não** roda no `db push` | Criar o plano Completo por SQL no painel (passo 7) antes de criar a loja; admin e lojas também são criados à mão (passos 6 e 8), não automaticamente |
 
@@ -187,6 +228,102 @@ Tudo que mordeu durante a montagem. Formato do projeto: **sintoma → causa → 
 | `getByRole('region', { name: 'Quanto sobrou' })` não acha o bloco | O `Cartao` é uma `<section>` **sem nome acessível**, então não vira "region" | Localizar pela seção que contém o título: `page.locator('section').filter({ has: page.getByRole('heading', { name: '…' }) })` |
 | Teste de banco (pgTAP) que passava começa a falhar depois de rodar o e2e ou de testar na mão | O teste **conta linhas do banco inteiro** (`count(*)` fora da sessão de um usuário) e pega dados reais deixados pelo e2e | Todo `count`/`update` feito como servidor no teste filtra pela loja ou OS **criada no próprio teste** |
 
+### Pendências da spec (taxa de avaliação, comissão do técnico, garantia e serviço no Financeiro)
+
+| Sintoma | Causa | Solução |
+|---|---|---|
+| "Falta receber a taxa de avaliação (R$ X) antes de devolver." | A loja ligou a taxa em Configurações → Vendas e OS; OS recusada cobra a taxa como total | Registrar o pagamento da taxa no bloco Pagamento e devolver. Para não cobrar, desligar a taxa |
+| Técnico não vê "Sua comissão" no Início | Opção "técnico vê a própria comissão" desligada em Configurações, ou o perfil não é técnico | Ligar a opção; o cartão mostra só os números dele (o técnico continua sem acesso ao Financeiro) |
+| OS de garantia some da lista de lucro | O custo dela foi somado na OS original do mesmo mês (spec 8.7), com a marcação "Inclui o custo da garantia" | Esperado. Se a original é de outro mês, a garantia aparece sozinha com "Garantia da OS nº X" |
+| "Lucro por serviço" não bate com o lucro de uma OS | Rateio: o lucro da OS é dividido entre os itens do orçamento aprovado na proporção do preço; itens avulsos vão para "Fora do catálogo"; OS interna/garantia (sem orçamento) não entra | Esperado; é uma divisão, não um custo por serviço |
+
+### Financeiro — Fase A (resumo, despesas, comissões)
+
+| Sintoma | Causa | Solução |
+|---|---|---|
+| O "sobrou" não bate com o caixa | É por competência: OS conta na entrega, venda na data da venda, compras não viram custo até o item ser vendido/usado | Esperado. As compras do mês aparecem à parte no cartão "Custou" |
+| Venda cancelada continua no mês | — | Não continua: venda cancelada sai do resumo e do lucro |
+| OS entregue tarde da noite cai no mês errado | Datas são do fuso de São Paulo (UTC−3) | Esperado que conte no dia de Brasília; o teste de banco cobre 23h30 do último dia |
+| Técnico não aparece em Comissões | Só aparece quem já teve comissão (OS entregue com técnico e % de comissão em Configurações → Usuários) | Configurar a % do técnico; comissão é congelada na entrega da OS |
+| "O pagamento passa do saldo de comissão" | Pagamento maior que o devido acumulado menos o já pago | Pagar no máximo o saldo mostrado |
+| Lucro por serviço do catálogo não aparece | Fora desta fase: uma OS com vários serviços precisa de regra de rateio | Fase B do Financeiro |
+
+### Fornecedores — Fase B (Datafy, importação, comprar)
+
+| Sintoma | Causa | Solução |
+|---|---|---|
+| Fornecedor mandou a lista e nada apareceu | Telefone dele não está no cadastro (ou está inativo), ou a loja não tem o phone number ID no painel | Conferir o telefone em Fornecedores → Cadastro e o número no painel da plataforma. Mensagem de número desconhecido é descartada sem registro, de propósito |
+| A Datafy mostra erro 401 no webhook | `DATAFY_WEBHOOK_SECRET` do Netlify diferente do segredo cadastrado na Datafy, ou variável sem deploy novo | Usar o mesmo texto nos dois lados e fazer novo deploy |
+| Lista chegou duas vezes na Datafy, mas só uma aparece | Mesma mensagem (mesmo id) é gravada uma vez só | Esperado |
+| Fornecedor com e sem o 9 no número | O WhatsApp às vezes manda o celular sem o 9 extra | Já tratado: a comparação ignora o 9 extra |
+| Importar planilha: "Copie a aba … com a linha de cabeçalho" | Faltou copiar a primeira linha (Telefone, Nome, Ativo / Texto encontrado, Produto padronizado, Status) | Selecionar desde o cabeçalho e colar de novo |
+| Regras "Pendente" da planilha não entraram | Só regras confirmadas são importadas | Confirmar no DePara do sistema |
+| Botão "Comprar" não aparece na matriz | Loja sem o módulo Estoque | Ligar Estoque no painel |
+
+### Fornecedores — Fase A (listas coladas, DePara, matriz)
+
+| Sintoma | Causa | Solução |
+|---|---|---|
+| O mesmo iPhone aparece em dois grupos na matriz | Cada fornecedor escreve o modelo de um jeito ("15 PRO 128GB", "IPHONE 15 PRO 128GB LL/A") | Em DePara, dar o mesmo nome padronizado aos dois textos; a matriz junta na hora, sem colar de novo |
+| Um trecho da lista não virou preço | O parser só reconhece preço com 💰 ou R$; número solto ("1.234") vira "trecho não lido" | Ver em Listas e erros (texto original guardado). Se for formato novo frequente, registrar exemplo para ajustar o parser |
+| Linha com cor vazia | O fornecedor não informou cor naquele bloco | Esperado: cor nunca é adivinhada. Confira na lista original |
+| Região vazia | Nem o bloco nem o cabeçalho da seção dizem a região | Esperado (não se adivinha). Região de cabeçalho como "*ESIM AMERICANO*" vale para os blocos seguintes |
+| Fornecedor some do "Colar lista" | Fornecedor marcado como inativo | Reativar em Fornecedores → Cadastro |
+| Teste pgTAP falha com "duplicate key" em `ids` depois do e2e | O teste procurou um registro pelo nome no banco inteiro (o e2e cria outro com o mesmo nome em outra loja) | Toda busca do teste filtra pela loja criada no próprio teste |
+
+### Vendas — Fase B (troca e cancelamento)
+
+| Sintoma | Causa | Solução |
+|---|---|---|
+| "O valor da troca passa do total da venda." | A loja não devolve diferença em dinheiro pela troca | Incluir mais itens na venda ou baixar o valor da avaliação |
+| "Troca precisa do cliente, por causa do termo de recebimento." | O termo é no nome do cliente | Buscar ou cadastrar o cliente antes |
+| Aparelho da troca não aparece para vender | Entrou "Em preparação" (padrão) | Mudar para Disponível na ficha do aparelho, ou abrir a OS de conserto |
+| "O aparelho recebido na troca já saiu do estoque." ao cancelar | O aparelho da troca já foi vendido ou baixado | Cancelar/ajustar primeiro a venda desse aparelho; só depois cancelar esta |
+| Venda cancelada, mas o cliente não recebeu o dinheiro | O cancelamento só mexe no estoque e no lucro | Devolver o pagamento por fora (Pix, dinheiro, estorno do cartão) |
+
+### Vendas — Fase A (venda, baixa, pagamento, recibo)
+
+| Sintoma | Causa | Solução |
+|---|---|---|
+| Menu não mostra "Vendas" | A loja ou o plano não têm o módulo `vendas` (e Vendas exige Estoque) | Ligar Estoque e Vendas no plano e na loja pelo painel da plataforma |
+| Aparelho não aparece na lista da nova venda | Só entram aparelhos Disponíveis ou Reservados; "Em preparação" não vende | Mudar a situação na ficha do aparelho (Estoque) ou terminar a OS de conserto |
+| "Venda de aparelho precisa do cliente, por causa da garantia." | Aparelho sai com garantia no nome do cliente | Buscar ou cadastrar o cliente antes de concluir |
+| "Os pagamentos somam R$ X, mas o total é R$ Y." / "Falta receber" | A soma das formas não fecha o total | Ajustar os valores; com uma forma só, o valor acompanha o total sozinho até ser editado |
+| "Esta forma de pagamento não está ativa na loja." | A forma foi desligada em Configurações | Religar em Configurações → Vendas e OS, ou usar outra forma |
+| A mensagem de WhatsApp da venda termina em "Detalhes:" vazio | A venda não tem link público (só a OS tem); `{link}` fica em branco | Editar o texto de "Venda concluída" em Configurações → Mensagens e tirar o `{link}` |
+| Venda registrada errada | — | O Dono cancela pela página da venda (Fase B): os itens voltam ao estoque |
+
+### Estoque — Fase B (peça da OS do estoque, conserto do aparelho)
+
+| Sintoma | Causa | Solução |
+|---|---|---|
+| Entrega da OS recusada: "Falta <item> no estoque: há N, a OS usa M." | A peça do estoque só baixa na entrega e o saldo não cobre | Dar entrada da peça (compra ou inventário) e entregar de novo. Nada foi baixado na tentativa |
+| Dono não consegue digitar o custo de uma peça "Do estoque" | O custo dela é o custo médio do estoque, gravado na entrega | Esperado. Para custo manual, lance a peça "Digitar à mão" |
+| Opção "Do estoque" não aparece no bloco Peças | Loja sem o módulo Estoque, ou OS encerrada | Esperado (o Serviço funciona sem Estoque, spec 13.1) |
+| "Este aparelho já tem uma OS de conserto aberta (nº X)." | Uma OS de conserto por vez para cada aparelho | Terminar (entregar ou devolver) a OS aberta primeiro |
+| E2E e telas locais muito lentos (login 8 s, proxy 5 s), falhas por tempo em pontos aleatórios | Máquina virtual do Docker com pouca memória (1,86 GB) dividida entre Supabase local e outros contêineres (ex.: n8n do master-iphone) | Parar contêineres que não estão em uso ou aumentar a memória do Docker Desktop (Settings → Resources) e rodar de novo |
+
+### Estoque — Fase A (cadastro, entradas, saídas)
+
+| Sintoma | Causa | Solução |
+|---|---|---|
+| Menu não mostra "Estoque" ou `/estoque` volta para o início | A loja não tem o módulo `estoque` (o plano ou a loja foram criados sem ele) | No painel da plataforma, ligar Estoque no plano e na loja. Em teste local: `update lojas set modulos = array_append(modulos, 'estoque') where ...` |
+| "Só o Dono registra entrada e saída de estoque." para técnico/atendente | Regra desta fase: entrada e saída mexem em custo | Esperado. Venda e peça da OS (fases seguintes) darão baixa pelos outros perfis |
+| Alterar a quantidade direto na tabela dá erro "A quantidade muda só por entrada ou saída de estoque." | Trava de propósito: saldo e histórico nunca divergem | Corrigir contagem com "Registrar entrada → Inventário" (sobra) ou saída "Ajuste" (falta) |
+| "Já existe um aparelho com o IMEI … no estoque." | O mesmo IMEI já está em estoque (disponível, reservado ou em preparação) | Conferir o aparelho existente; depois de vendido ou baixado, o IMEI pode entrar de novo |
+| Item novo com nome parecido "não aparece" e o saldo somou em outro | Nomes são comparados sem diferença de maiúsculas e espaços nas pontas: "Tela X" e " tela x " são o mesmo item | Esperado; para itens diferentes, use nomes diferentes (ex.: incluir modelo) |
+| E2E do Serviço falha às vezes na entrega ("Pronto" em vez de "Entregue") ao rodar os 3 testes juntos | `next dev` lento compilando rotas na primeira visita; a ação de entrega passa dos 20 s de espera | Rodar de novo, ou o arquivo sozinho; com o servidor já aquecido passa |
+
+### Fase D do Serviço (documentos, fotos, assinatura)
+
+| Sintoma | Causa | Solução |
+|---|---|---|
+| Fotos e assinaturas não sobem em produção ("Não foi possível salvar") | As migrações da Fase D (bucket `os_arquivos` e tabelas `os_fotos` / `os_assinaturas`) não foram aplicadas na nuvem | `npx supabase db push --remote` depois do merge, escolhendo **Yes** na confirmação |
+| Foto do celular passa do limite de 2 MB do bucket | Câmera gera 4 MB ou mais | A tela reduz no próprio aparelho (lado maior 1600 px, JPEG 80%) antes de enviar; não mexer no limite do bucket |
+| A assinatura salva some depois de 1 hora numa página aberta | O endereço da imagem é **assinado e temporário** (bucket privado) | Recarregar a página gera um endereço novo; é o esperado |
+| Ao imprimir o cupom de 80 mm, sai em folha A4 com margem grande | A impressora/driver ignora o `@page` da página | Escolher a impressora térmica e o papel de 80 mm na janela de impressão; desativar "cabeçalhos e rodapés" do navegador |
+| Depois de `TaskStop`/fechar o terminal, `next dev` novo diz **EADDRINUSE :3100**, ou o e2e mostra "This page couldn't load" | O processo `node` do Next continuou vivo segurando a porta; rodar `npm run build` por cima estraga os arquivos que ele serve | Encerrar o processo dono da porta (`Get-NetTCPConnection -LocalPort 3100` → `Stop-Process`) **antes** do build e do e2e |
+
 ### Fase C do Serviço (link do cliente, WhatsApp, garantia)
 
 | Sintoma | Causa | Solução |
@@ -206,7 +343,7 @@ Tudo que mordeu durante a montagem. Formato do projeto: **sintoma → causa → 
 | Gatilho que "libera" gravação quando uma variável de sessão está ligada não protege nada | `set_config`/`set local` pode ser chamado por **qualquer** usuário logado | Liberar por **quem roda**: função `security definer` (roda como servidor) + gatilho que barra só `current_user in ('authenticated','anon')` |
 | Usuário de uma loja consegue pendurar item no orçamento de outra loja | O filho estava ligado ao pai por um vínculo **simples** (`orcamento_id`); a RLS confere só o `loja_id` do próprio filho | Vínculo **composto** `(pai_id, loja_id) → pai (id, loja_id)`: o filho só se liga a pai da mesma loja |
 | Formulário de um bloco não reflete o dado novo depois de salvar (ex.: valor do pagamento não vem preenchido quando a OS fica pronta) | O estado inicial do `useState` só é lido na **primeira** montagem; o `refresh()` traz dados novos mas o componente não reinicia | Dar ao bloco uma `key` com o que deve reiniciá-lo (versão do orçamento, status da OS, custo da peça) |
-| Na nuvem, a tela de OS dá erro ao abrir orçamento, peças ou pagamento | As migrações da Fase B (`20261126*`) ainda **não subiram** para o Supabase da nuvem | Depois do merge: `npx supabase link --project-ref <ref>` e `npx supabase db push` (passo 3). Conferir com `select table_name from information_schema.tables where table_name like 'os_%'` |
+| Na nuvem, a tela de OS dá erro ao abrir orçamento, peças ou pagamento | As migrações da Fase B (`20261126*`) ainda **não subiram** para o Supabase da nuvem | Depois do merge: `npx supabase link --project-ref <ref>` e `npx supabase db push --remote` (passo 3). Conferir com `select table_name from information_schema.tables where table_name like 'os_%'` |
 
 ---
 

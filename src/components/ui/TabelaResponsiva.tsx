@@ -22,7 +22,7 @@ type Props<T> = {
  * Computador (≥ 1024px): tabela normal, com cabeçalho fixo ao rolar.
  *
  * Os rótulos (cabeçalho da tabela e nome do campo no cartão) usam a
- * "sobrancelha" — mono, caixa-alta, espaçada — para separarem do dado sem
+ * "sobrancelha" — rótulo pequeno e mais leve — para separarem do dado sem
  * competir com ele.
  */
 export function TabelaResponsiva<T>({ legenda, colunas, linhas, chave, vazio }: Props<T>) {

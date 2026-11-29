@@ -1,38 +1,48 @@
 @import "tailwindcss";
+@import "./vitrine.css";
 
 /*
-  Paleta "balcão": verde-petróleo de confiança, âmbar de sinal (o mesmo amarelo das
-  etiquetas de conserto) e cinzas levemente esverdeados. Tudo vem destes tokens;
-  componentes não usam cores soltas.
-
-  Acabamento: o sistema tem três vozes tipográficas (título / texto / mono), bordas
-  que pegam luz, números em fonte de painel e as superfícies do próprio navegador
-  (scrollbar, seleção, cursor) dentro da paleta. Detalhe é onde a marca mora.
+  Paleta "vitrine": neutros frios e limpos como uma loja de aparelhos bem iluminada, verde-petróleo
+  para a ação principal, âmbar de sinal (o amarelo da etiqueta de conserto) e uma vitrine escura
+  onde os aparelhos brilham. Tudo vem destes tokens; componentes não usam cores soltas.
 */
 :root {
-  --papel: #f3f5f4;          /* fundo da página */
+  --papel: #f4f5f7;          /* fundo da página */
   --superficie: #ffffff;     /* cartões, topo, barra inferior */
-  --superficie-2: #e9edeb;   /* hover, linhas zebradas, campo desabilitado */
-  --tinta: #18211f;          /* texto principal (15:1 no papel) */
-  --tinta-suave: #52605c;    /* texto secundário (6:1 no branco) */
-  --linha: #d5dcd9;          /* bordas */
-  --linha-forte: #8a9894;    /* borda de campo (3:1 no branco) */
+  --superficie-2: #eceef1;   /* hover, linhas zebradas, campo desabilitado */
+  --tinta: #15181c;          /* texto principal (17:1 no papel) */
+  --tinta-suave: #4a525c;    /* texto secundário (7,3:1 no branco) */
+  --linha: #e1e4e8;          /* bordas */
+  --linha-forte: #868e98;    /* borda de campo (3,3:1 no branco) */
   --marca: #0d6b5f;          /* ação principal (6,3:1 no branco) */
   --marca-forte: #0a5249;    /* hover/pressionado */
   --sobre-marca: #ffffff;
   --marca-suave: #dcefeb;    /* fundo de item ativo, selo informativo */
-  --sinal: #f5b700;          /* âmbar: item ativo, faixa de suporte */
+  --sinal: #f2b705;          /* âmbar: item ativo, faixa de suporte */
   --sobre-sinal: #1d1600;
   --sinal-suave: #fdf0c4;
   --sobre-sinal-suave: #6b4e00;
   --perigo: #b42318;
   --perigo-suave: #fde4e1;
   --sobre-perigo-suave: #8c1b12;
-  --trilho: #0f2e29;         /* barra lateral do computador */
-  --sobre-trilho: #d6e6e2;
-  --sobre-trilho-suave: #93aea8;
-  --trilho-ativo: #1a4740;
+  --trilho: #ffffff;         /* barra lateral do computador */
+  --sobre-trilho: #3b424b;
+  --sobre-trilho-suave: #6b7380;
+  --trilho-ativo: #15181c;   /* item ativo: pílula escura */
+  --trilho-hover: #eceef1;
+  --sobre-trilho-ativo: #ffffff;
   --foco: #0d6b5f;
+
+  /* Vitrine: o armário escuro onde os aparelhos ficam expostos. Igual nos dois temas. */
+  --vitrine: #111418;
+  --vitrine-2: #1c2026;
+  --sobre-vitrine: #eef1f4;
+  --sobre-vitrine-suave: #a7b0bb;  /* 7,9:1 na vitrine */
+  --poeira: #f2c14e;               /* etiqueta "parado" */
+  --sobre-poeira: #1d1200;
+  --saindo: #6fe0bd;               /* etiqueta "último", "saindo bem" */
+  --sobre-saindo: #06291f;
+  --cel-sem-cor: #8a9099;          /* aparelho de cor não reconhecida */
 
   /* Folha impressa (termo, comprovante): papel claro também no tema escuro,
      senão a impressão sairia com texto claro em papel branco. */
@@ -42,25 +52,23 @@
   --folha-linha: #d4d4d4;
 
   /* Acabamento */
-  --brilho: rgba(13, 107, 95, 0.14);   /* fio de luz na borda de cima do cartão */
-  --vidro: rgba(255, 255, 255, 0.72);  /* topo/trilho translúcido */
-  --sombra-cartao: 0 1px 2px rgba(24, 33, 31, 0.05);
-  --fundo-pagina:
-    radial-gradient(1200px 600px at 100% -10%, rgba(13, 107, 95, 0.05), transparent 60%),
-    radial-gradient(900px 500px at -10% 110%, rgba(245, 183, 0, 0.05), transparent 60%);
+  --brilho: rgba(255, 255, 255, 0.9);  /* fio de luz na borda de cima do cartão */
+  --vidro: rgba(255, 255, 255, 0.78);  /* topo/trilho translúcido */
+  --sombra-cartao: 0 1px 2px rgba(21, 24, 28, 0.04), 0 8px 24px -12px rgba(21, 24, 28, 0.08);
+  --fundo-pagina: radial-gradient(1200px 500px at 100% -10%, rgba(13, 107, 95, 0.035), transparent 60%);
 
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --papel: #0e1513;
-    --superficie: #151e1c;
-    --superficie-2: #1d2926;
-    --tinta: #e5ecea;
-    --tinta-suave: #9eaca8;
-    --linha: #283532;
-    --linha-forte: #5f6f6b;
+    --papel: #0e1013;
+    --superficie: #16191e;
+    --superficie-2: #1f2329;
+    --tinta: #e8ebef;
+    --tinta-suave: #a2abb6;
+    --linha: #272c33;
+    --linha-forte: #5f6772;
     --marca: #40c2ab;
     --marca-forte: #6fd6c4;
     --sobre-marca: #052520;
@@ -72,24 +80,23 @@
     --perigo: #f2786c;
     --perigo-suave: #3d1714;
     --sobre-perigo-suave: #f8b4ac;
-    --trilho: #0a1110;
-    --sobre-trilho: #d6e6e2;
-    --sobre-trilho-suave: #8aa39d;
-    --trilho-ativo: #16302b;
+    --trilho: #121519;
+    --sobre-trilho: #c9d0d8;
+    --sobre-trilho-suave: #8b95a1;
+    --trilho-ativo: #e8ebef;
+    --trilho-hover: #1f2329;
+    --sobre-trilho-ativo: #15181c;
     --foco: #40c2ab;
 
-    /* Folha impressa: igual ao tema claro, de propósito. */
     --folha: #ffffff;
     --sobre-folha: #1a1a1a;
     --folha-suave: #525252;
     --folha-linha: #d4d4d4;
 
-    --brilho: rgba(111, 214, 196, 0.16);
-    --vidro: rgba(21, 30, 28, 0.72);
+    --brilho: rgba(255, 255, 255, 0.06);
+    --vidro: rgba(22, 25, 30, 0.78);
     --sombra-cartao: 0 1px 2px rgba(0, 0, 0, 0.4);
-    --fundo-pagina:
-      radial-gradient(1200px 600px at 100% -10%, rgba(64, 194, 171, 0.07), transparent 60%),
-      radial-gradient(900px 500px at -10% 110%, rgba(245, 197, 66, 0.05), transparent 60%);
+    --fundo-pagina: radial-gradient(1200px 500px at 100% -10%, rgba(64, 194, 171, 0.05), transparent 60%);
   }
 }
 
@@ -116,14 +123,20 @@
   --color-sobre-trilho: var(--sobre-trilho);
   --color-sobre-trilho-suave: var(--sobre-trilho-suave);
   --color-trilho-ativo: var(--trilho-ativo);
+  --color-trilho-hover: var(--trilho-hover);
+  --color-sobre-trilho-ativo: var(--sobre-trilho-ativo);
   --color-foco: var(--foco);
+  --color-vitrine: var(--vitrine);
+  --color-vitrine-2: var(--vitrine-2);
+  --color-sobre-vitrine: var(--sobre-vitrine);
+  --color-sobre-vitrine-suave: var(--sobre-vitrine-suave);
   --color-folha: var(--folha);
   --color-sobre-folha: var(--sobre-folha);
   --color-folha-suave: var(--folha-suave);
   --color-folha-linha: var(--folha-linha);
   --color-brilho: var(--brilho);
   --font-sans: var(--fonte-texto);
-  --font-titulo: var(--fonte-titulo);
+  --font-titulo: var(--fonte-texto);
   --font-mono: var(--fonte-mono);
 }
 
@@ -140,6 +153,9 @@ body {
 :focus-visible {
   outline: 3px solid var(--foco);
   outline-offset: 2px;
+}
+.vitrine :focus-visible {
+  outline-color: var(--saindo);
 }
 
 /*
@@ -179,33 +195,28 @@ textarea,
 }
 
 /*
-  Números de dinheiro, quantidade e código (nº da OS, IMEI) usam a fonte de título,
-  tabular, para alinharem em coluna e lerem como painel de instrumento.
+  Números de dinheiro, quantidade e código (nº da OS, IMEI): alinham em coluna e leem como
+  painel de instrumento.
 */
 .numeros {
-  font-family: var(--fonte-titulo), var(--fonte-texto), system-ui, sans-serif;
-  font-variant-numeric: tabular-nums;
+  font-family: var(--fonte-texto), system-ui, sans-serif;
+  /* Na Schibsted os algarismos já têm largura igual; o "tnum" alargaria também ponto e vírgula. */
   letter-spacing: -0.01em;
 }
 
 /*
-  "Sobrancelha": rótulo curto acima de uma seção, ou cabeçalho de tabela.
-  Mono, caixa-alta, bem espaçado — é o que dá ar técnico sem gritar.
+  Rótulo curto acima de uma seção, ou cabeçalho de tabela. Em caixa normal, menor e mais leve que o
+  dado: separa sem gritar.
 */
 .sobrancelha {
-  font-family: var(--fonte-mono), ui-monospace, monospace;
-  font-size: 0.6875rem; /* 11px */
+  font-family: var(--fonte-texto), system-ui, sans-serif;
+  font-size: 0.8125rem; /* 13px */
   line-height: 1.4;
-  font-weight: 500;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-weight: 600;
   color: var(--tinta-suave);
 }
 
-/*
-  Fio de luz na borda superior: dá volume ao cartão sem sombra pesada.
-  Some no modo de alto contraste, onde a borda real já basta.
-*/
+/* Fio de luz na borda superior + sombra macia: volume sem peso. */
 .realce {
   box-shadow: inset 0 1px 0 0 var(--brilho), var(--sombra-cartao);
 }
@@ -222,9 +233,44 @@ textarea,
   }
 }
 
+/*
+  Rodapé de ação das telas de operação (venda, OS, entrada): total e botão principal sempre à vista,
+  presos acima da barra do celular. Sem animação.
+*/
+.rodape-acao {
+  position: sticky;
+  bottom: calc(3.5rem + env(safe-area-inset-bottom));
+  z-index: 10;
+  background: var(--superficie);
+  border-top: 1px solid var(--linha);
+  padding-block: 0.875rem;
+  box-shadow: 0 -10px 16px -14px rgb(0 0 0 / 0.25);
+}
+@media (min-width: 1024px) {
+  .rodape-acao { bottom: 0; }
+}
+
+/* Troca de tela suave (navegadores que suportam). Telas de operação marcam `data-sem-transicao`. */
+@view-transition {
+  navigation: auto;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 150ms;
+}
+html:has([data-sem-transicao])::view-transition-old(root),
+html:has([data-sem-transicao])::view-transition-new(root) {
+  animation: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }

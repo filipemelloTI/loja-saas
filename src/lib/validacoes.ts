@@ -134,6 +134,8 @@ export const esquemaPeca = z.object({
   descricao: z.string().trim().min(1, 'Descreva a peça').max(120, 'Máximo de 120 caracteres'),
   quantidade: z.number({ message: 'Informe a quantidade' }).int('Use um número inteiro').min(1, 'Mínimo 1').max(999, 'Máximo 999'),
   precoUnitario: dinheiro,
+  /** Item do estoque de onde a peça sai (baixa na entrega). */
+  itemId: z.string().uuid('Item inválido').optional(),
 })
 
 export const esquemaCustoPeca = z.object({ custoUnitario: dinheiro })
@@ -166,3 +168,136 @@ export const esquemaAprovacao = z.object({
   por: z.string().trim().min(1, 'Informe quem aprovou').max(80, 'Máximo de 80 caracteres'),
   meio: z.enum(MEIOS_APROVACAO, { message: 'Informe como o cliente aprovou' }),
 })
+
+// Estoque --------------------------------------------------------------------------
+const quantidade = z.number({ message: 'Informe a quantidade' }).int('Use um número inteiro').min(1, 'Mínimo 1')
+const minimo = z.number({ message: 'Informe um número' }).int('Use um número inteiro').min(0, 'Não pode ser negativo')
+
+export const esquemaItemEstoque = z.object({
+  tipo: z.enum(['peca', 'acessorio'], { message: 'Escolha peça ou acessório' }),
+  nome: z.string().trim().min(1, 'Informe o nome').max(100, 'Máximo de 100 caracteres'),
+  estoqueMinimo: minimo,
+  precoVenda: dinheiro.optional(),
+  ativo: z.boolean(),
+})
+
+export const SITUACOES_EDITAVEIS = ['em_preparacao', 'disponivel', 'reservado'] as const
+
+export const esquemaAparelho = z.object({
+  marca: z.string().trim().min(1, 'Informe a marca').max(40, 'Máximo de 40 caracteres'),
+  modelo: z.string().trim().min(1, 'Informe o modelo').max(60, 'Máximo de 60 caracteres'),
+  cor: textoOpcional,
+  armazenamento: textoOpcional,
+  condicao: z.enum(['novo', 'seminovo'], { message: 'Escolha novo ou seminovo' }),
+  bateria: z.number().int('Use um número inteiro').min(0, 'Entre 0 e 100').max(100, 'Entre 0 e 100').optional(),
+  imei: opcional(z.string().trim().regex(/^[0-9A-Za-z-]{6,20}$/, 'IMEI ou número de série inválido')),
+  precoVenda: dinheiro.optional(),
+  situacao: z.enum(SITUACOES_EDITAVEIS, { message: 'Situação inválida' }),
+  observacao: textoOpcional,
+})
+
+const linhaItem = z.object({
+  tipo: z.literal('item'),
+  itemId: z.string().optional(),
+  nome: textoOpcional,
+  tipoItem: z.enum(['peca', 'acessorio']).optional(),
+  quantidade,
+  custo: dinheiro.optional(),
+})
+const linhaAparelho = esquemaAparelho.omit({ situacao: true, observacao: true }).extend({
+  tipo: z.literal('aparelho'),
+  situacao: z.enum(['em_preparacao', 'disponivel']),
+  custo: dinheiro,
+})
+
+export const esquemaEntrada = z
+  .object({
+    motivo: z.enum(['compra', 'inventario', 'devolucao_cliente'], { message: 'Escolha o motivo' }),
+    fornecedorId: textoOpcional,
+    data: textoOpcional,
+    formaPagamento: textoOpcional,
+    observacao: textoOpcional,
+    linhas: z.array(z.discriminatedUnion('tipo', [linhaItem, linhaAparelho])).min(1, 'Inclua ao menos um item na entrada.').max(50, 'No máximo 50 linhas por entrada.'),
+  })
+  .refine((e) => e.motivo !== 'compra' || !!e.fornecedorId, { message: 'Escolha o fornecedor da compra.', path: ['fornecedorId'] })
+  .refine((e) => e.linhas.every((l) => l.tipo !== 'item' || l.itemId || l.nome), { message: 'Escolha o item ou dê um nome ao item novo.', path: ['linhas'] })
+  .refine((e) => e.motivo === 'devolucao_cliente' || e.linhas.every((l) => l.custo !== undefined), { message: 'Informe o custo de cada item.', path: ['linhas'] })
+
+export const esquemaSaida = z.object({
+  motivo: z.enum(['perda', 'devolucao_fornecedor', 'ajuste'], { message: 'Escolha o motivo' }),
+  quantidade,
+  observacao: textoOpcional,
+})
+
+export const esquemaFornecedor = z.object({
+  nome: z.string().trim().min(1, 'Informe o nome').max(80, 'Máximo de 80 caracteres'),
+  telefones: z.array(z.string().regex(/^\d{10,13}$/, 'Telefone com DDD, só números')).max(5, 'No máximo 5 telefones'),
+  ativo: z.boolean(),
+})
+
+// Vendas ---------------------------------------------------------------------------
+const linhaVendaAparelho = z.object({ tipo: z.literal('aparelho'), aparelhoId: z.string().uuid('Aparelho inválido'), preco: dinheiro })
+const linhaVendaItem = z.object({
+  tipo: z.literal('item'),
+  itemId: z.string().uuid('Item inválido'),
+  quantidade: z.number({ message: 'Informe a quantidade' }).int('Use um número inteiro').min(1, 'Mínimo 1').max(999, 'Máximo 999'),
+  preco: dinheiro,
+})
+const pagamentoVenda = z
+  .object({
+    forma: z.string().min(1, 'Escolha a forma de pagamento'),
+    parcelas: z.number().int().min(1, 'Parcelas entre 1 e 24').max(24, 'Parcelas entre 1 e 24').optional(),
+    valor: z.number({ message: 'Informe o valor' }).positive('O valor precisa ser maior que zero'),
+  })
+  .refine((p) => p.forma !== 'credito' || p.parcelas !== undefined, { message: 'Informe as parcelas do crédito', path: ['parcelas'] })
+
+const centavos = (v: number) => Math.round(v * 100)
+
+/** Aparelho do cliente recebido como parte do pagamento (spec 10.2). */
+export const esquemaTroca = z.object({
+  marca: z.string().trim().min(1, 'Informe a marca do aparelho da troca').max(40, 'Máximo de 40 caracteres'),
+  modelo: z.string().trim().min(1, 'Informe o modelo do aparelho da troca').max(60, 'Máximo de 60 caracteres'),
+  cor: textoOpcional,
+  armazenamento: textoOpcional,
+  imei: opcional(z.string().trim().regex(/^[0-9A-Za-z-]{6,20}$/, 'IMEI da troca inválido')),
+  bateria: z.number().int('Use um número inteiro').min(0, 'Bateria entre 0 e 100').max(100, 'Bateria entre 0 e 100').optional(),
+  estado: opcional(z.string().trim().max(500, 'Máximo de 500 caracteres')),
+  situacao: z.enum(['em_preparacao', 'disponivel']),
+  precoVenda: dinheiro.optional(),
+  valor: z.number({ message: 'Informe o valor da avaliação' }).positive('Informe o valor da avaliação do aparelho da troca.'),
+})
+
+export const esquemaVenda = z
+  .object({
+    clienteId: z.string().uuid('Cliente inválido').optional(),
+    troca: esquemaTroca.optional(),
+    linhas: z
+      .array(z.discriminatedUnion('tipo', [linhaVendaAparelho, linhaVendaItem]))
+      .min(1, 'Inclua ao menos um item na venda.')
+      .max(50, 'No máximo 50 itens por venda.'),
+    desconto: dinheiro,
+    pagamentos: z.array(pagamentoVenda).max(10, 'No máximo 10 formas de pagamento'),
+    observacao: textoOpcional,
+  })
+  .refine((v) => !v.linhas.some((l) => l.tipo === 'aparelho') || !!v.clienteId, {
+    message: 'Venda de aparelho precisa do cliente, por causa da garantia.',
+    path: ['clienteId'],
+  })
+  .refine((v) => !v.troca || !!v.clienteId, {
+    message: 'Troca precisa do cliente, por causa do termo de recebimento.',
+    path: ['clienteId'],
+  })
+  .refine(
+    (v) =>
+      !v.troca ||
+      centavos(v.troca.valor) <= v.linhas.reduce((s, l) => s + (l.tipo === 'item' ? l.quantidade : 1) * centavos(l.preco), 0) - centavos(v.desconto),
+    { message: 'O valor da troca passa do total da venda.', path: ['troca'] },
+  )
+  .refine((v) => new Set(v.linhas.filter((l) => l.tipo === 'aparelho').map((l) => l.aparelhoId)).size === v.linhas.filter((l) => l.tipo === 'aparelho').length, {
+    message: 'O mesmo aparelho está duas vezes na venda.',
+    path: ['linhas'],
+  })
+  .refine((v) => centavos(v.desconto) <= v.linhas.reduce((s, l) => s + (l.tipo === 'item' ? l.quantidade : 1) * centavos(l.preco), 0), {
+    message: 'O desconto precisa ficar entre zero e o subtotal.',
+    path: ['desconto'],
+  })

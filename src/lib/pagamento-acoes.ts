@@ -52,9 +52,22 @@ export async function carregarPagamentosCom(supabase: SupabaseClient, osId: stri
 }
 
 /** Total cobrado da OS hoje: itens do orçamento atual + peças − desconto. Zero sem orçamento. */
+/** Taxa de avaliação (spec 8.4) que a OS recusada cobra, ou 0 se a loja não cobra. */
+export async function taxaDeAvaliacaoCom(supabase: SupabaseClient, osId: string): Promise<number> {
+  const [{ data: os }, { data: cfg }] = await Promise.all([
+    supabase.from('ordens_servico').select('status, interna, garantia_de').eq('id', osId).maybeSingle(),
+    supabase.from('config_loja').select('taxa_avaliacao_ativa, taxa_avaliacao_valor').maybeSingle(),
+  ])
+  if (!os || os.interna || os.garantia_de || !cfg?.taxa_avaliacao_ativa) return 0
+  if (!['recusado', 'pronto_devolucao', 'devolvido'].includes(os.status as string)) return 0
+  return Number(cfg.taxa_avaliacao_valor) || 0
+}
+
 export async function totalDaOSCom(supabase: SupabaseClient, osId: string): Promise<number> {
   const { atual, pecas } = await carregarOrcamentoCom(supabase, osId)
-  if (!atual || atual.status === 'recusado') return 0
+  // Orçamento recusado: o que a loja cobra é a taxa de avaliação (se cobrar).
+  if (atual?.status === 'recusado') return taxaDeAvaliacaoCom(supabase, osId)
+  if (!atual) return 0
   return calcularTotalOrcamento({
     itens: atual.itens,
     pecas,
@@ -100,7 +113,7 @@ export async function registrarPagamentoCom(deps: Dependencias, osId: string, da
   const { error } = await supabase.from('os_pagamentos').insert({
     loja_id: membro.lojaId,
     os_id: osId,
-    tipo: status === 'pronto' ? 'final' : 'sinal',
+    tipo: status === 'pronto' || status === 'pronto_devolucao' ? 'final' : 'sinal',
     forma: v.forma,
     parcelas: v.forma === 'credito' ? v.parcelas : null,
     valor: v.valor,

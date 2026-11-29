@@ -17,8 +17,10 @@ export type Peca = {
   descricao: string
   quantidade: number
   precoUnitario: number
-  /** Só preenchido para o Dono. `null` para o Dono = custo pendente. */
+  /** Só preenchido para o Dono. `null` para o Dono = custo pendente (ou, em peça do estoque, a definir na entrega). */
   custoUnitario: number | null
+  /** Peça que sai do estoque: o custo vem do custo médio, na entrega. */
+  itemId: string | null
 }
 
 export type DadosPecas = {
@@ -42,7 +44,7 @@ type Linha = Record<string, unknown>
 export async function carregarPecasCom(supabase: SupabaseClient, osId: string, perfil: Perfil): Promise<DadosPecas> {
   const { data } = await supabase
     .from('os_pecas')
-    .select('id, descricao, quantidade, preco_unitario')
+    .select('id, descricao, quantidade, preco_unitario, item_id')
     .eq('os_id', osId)
     .order('criado_em')
   const linhas = (data ?? []) as Linha[]
@@ -56,7 +58,7 @@ export async function carregarPecasCom(supabase: SupabaseClient, osId: string, p
       .select('peca_id, custo_unitario')
       .in('peca_id', linhas.map((l) => l.id as string))
     custos = new Map(((c ?? []) as Linha[]).map((l) => [l.peca_id as string, Number(l.custo_unitario)]))
-    semCusto = linhas.filter((l) => !custos.has(l.id as string)).length
+    semCusto = linhas.filter((l) => !l.item_id && !custos.has(l.id as string)).length
   } else {
     const { data: n } = await supabase.rpc('pecas_sem_custo', { os: osId })
     semCusto = Number(n ?? 0)
@@ -69,6 +71,7 @@ export async function carregarPecasCom(supabase: SupabaseClient, osId: string, p
       quantidade: l.quantidade as number,
       precoUnitario: Number(l.preco_unitario),
       custoUnitario: custos.get(l.id as string) ?? null,
+      itemId: (l.item_id as string | null) ?? null,
     })),
     semCusto,
   }
@@ -98,6 +101,7 @@ export async function adicionarPecaCom(deps: Dependencias, osId: string, dados: 
     descricao: v.descricao,
     quantidade: v.quantidade,
     preco_unitario: v.precoUnitario,
+    item_id: v.itemId ?? null,
   })
   return error ? erroDoBanco(error) : OK
 }
